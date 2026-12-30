@@ -1,0 +1,14 @@
+{
+  "name": "sfm-learn",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Structure-from-Motion (SfM) interactive study notes in academic paper format",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node scripts/build.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
