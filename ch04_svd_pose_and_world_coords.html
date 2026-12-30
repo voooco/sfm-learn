@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第 4 章：本质矩阵的 SVD 分解、相对位姿链路与世界坐标系建立</title>
+
+  <!-- KaTeX for LaTeX mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-desk: #f3f3f0;
+      --bg-paper: #ffffff;
+      --ink-main: #18181b;
+      --ink-secondary: #3f3f46;
+      --ink-muted: #63636b;
+      --rule-strong: #18181b;
+      --rule-light: #d4d4d8;
+      --accent: #1e3a5f;
+      --box-bg: #fafaf9;
+      --font-serif: "Crimson Pro", "STIX Two Text", "Times New Roman", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 36px 20px 64px;
+      background-color: var(--bg-desk);
+      color: var(--ink-main);
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Main Academic Paper Sheet */
+    .paper {
+      max-width: 840px;
+      margin: 0 auto;
+      background: var(--bg-paper);
+      padding: 60px 70px 72px;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06), 0 0 1px rgba(0, 0, 0, 0.12);
+      border-radius: 2px;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px 8px 36px; }
+      .paper { padding: 32px 22px 44px; }
+    }
+
+    /* Paper Title Header */
+    header.paper-header {
+      text-align: center;
+      margin-bottom: 34px;
+      padding-bottom: 20px;
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    header.paper-header h1 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 0 0 10px 0;
+      color: var(--ink-main);
+      letter-spacing: 0.01em;
+    }
+
+    header.paper-header .paper-subtitle {
+      font-size: 0.98rem;
+      color: var(--ink-secondary);
+      margin: 0 0 6px 0;
+    }
+
+    header.paper-header .paper-meta {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      font-style: italic;
+      margin: 0;
+    }
+
+    /* Headings */
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 36px 0 14px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--rule-light);
+      color: var(--ink-main);
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 24px 0 8px 0;
+      color: var(--ink-main);
+    }
+
+    p {
+      margin: 0 0 12px 0;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    ol, ul {
+      margin: 8px 0 16px 0;
+      padding-left: 1.65em;
+    }
+
+    li {
+      margin-bottom: 8px;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    /* Academic Table (Booktabs Style) */
+    table.paper-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 20px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
+    table.paper-table thead tr {
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    table.paper-table tbody {
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    table.paper-table th,
+    table.paper-table td {
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.paper-table th {
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    /* LaTeX-style Environment Blocks */
+    .env-block {
+      margin: 18px 0;
+      padding: 13px 18px;
+      background: var(--box-bg);
+      border-left: 3px solid var(--accent);
+    }
+
+    .env-block.env-remark {
+      border-left-color: #9ca3af;
+      background: #fcfcfb;
+      color: var(--ink-secondary);
+    }
+
+    .env-title {
+      font-weight: 700;
+      color: var(--ink-main);
+      margin-right: 6px;
+    }
+
+    .env-block p:last-child { margin-bottom: 0; }
+
+    /* KaTeX Display Equation Polish */
+    .katex-display {
+      margin: 14px 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+
+    .katex { font-size: 1.03em; }
+
+    #katex-warn {
+      display: none;
+      margin: 0 0 20px 0;
+      padding: 10px 14px;
+      border: 1px solid #d97706;
+      background: #fffbeb;
+      color: #92400e;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+    }
+
+    /* Academic Figure Frame */
+    figure.paper-figure {
+      margin: 22px 0 26px;
+      padding: 0;
+    }
+
+    .fig-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 10px;
+      padding: 8px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-bottom: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .fig-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fig-btn {
+      padding: 4px 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .fig-btn:hover {
+      border-color: var(--ink-main);
+      background: #f8fafc;
+    }
+    .fig-btn.active {
+      background: var(--ink-main);
+      color: #ffffff;
+      border-color: var(--ink-main);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-main);
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border: 1px solid var(--rule-light);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .fig-status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-top: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      text-align: justify;
+    }
+
+    footer.paper-footer {
+      margin-top: 44px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-light);
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <article class="paper">
+    <header class="paper-header">
+      <h1>第 4 章：本质矩阵的 SVD 分解、相对位姿链路与世界坐标系建立</h1>
+      <p class="paper-subtitle">Structure-from-Motion 学习笔记 &middot; 从本质矩阵 $\mathbf{E}$ 跃迁至三维世界地图</p>
+      <p class="paper-meta">Reference: R. Hartley &amp; A. Zisserman, Multiple View Geometry (Sec. 9.6); COLMAP (CVPR 2016, Sec. 2.2 &amp; 4.1)</p>
+    </header>
+
+    <div id="katex-warn">
+      提示：未能从 CDN 加载 KaTeX 公式渲染脚本，当前显示为原始 LaTeX 源码。请确认网络连接正常后刷新页面。
+    </div>
+
+    <!-- Chapter 4 Notation Table -->
+    <section>
+      <h2>0. 本章使用符号说明（沿用第 1 章总表口径）</h2>
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th style="width: 26%;">符号</th>
+            <th style="width: 18%;">维度 / 类型</th>
+            <th style="width: 56%;">本章物理与数学含义</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>$\mathbf{X}_w,\; \mathbf{X}_1, \mathbf{X}_2, \mathbf{X}_k$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>世界坐标及相机 1、相机 2、第 $k$ 台相机的局部坐标（深度 $Z_1, Z_2, Z_k$）</td>
+          </tr>
+          <tr>
+            <td>$O_1, O_2,\; \mathbf{O}_{w1}, \mathbf{O}_{w2}, \mathbf{O}_{wk}$</td>
+            <td>光心 / $\mathbb{R}^3$</td>
+            <td>相机光心及其在世界坐标系中的位置向量（$\mathbf{O}_{wk} = -\mathbf{R}_k^\top\mathbf{t}_k$）</td>
+          </tr>
+          <tr>
+            <td>$\tilde{\mathbf{x}}_i,\; \hat{\mathbf{x}}_i,\; \mathbf{K}_i$</td>
+            <td>$\mathbb{R}^3,\, \mathbb{R}^3,\, \mathbb{R}^{3\times 3}$</td>
+            <td>像素齐次坐标、三维归一化齐次坐标（$\hat{\mathbf{x}}_i = \mathbf{K}_i^{-1}\tilde{\mathbf{x}}_i$）与相机内参</td>
+          </tr>
+          <tr>
+            <td>$(\mathbf{R}, \mathbf{t}),\; (\mathbf{R}_k, \mathbf{t}_k)$</td>
+            <td>$SO(3),\, \mathbb{R}^3$</td>
+            <td>相机 1 $\to$ 相机 2 相对外参；世界 $\to$ 第 $k$ 台相机的全局外参</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{E} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$</td>
+            <td>$\mathbb{R}^{3\times 3}$</td>
+            <td>本质矩阵及其 SVD 分解（$\boldsymbol{\Sigma} = \operatorname{diag}(1,1,0)$，$\mathbf{u}_3$ 为 $\mathbf{U}$ 的第 3 列）</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{W},\; \mathbf{Z}$</td>
+            <td>$\mathbb{R}^{3\times 3}$</td>
+            <td>SVD 解析拆解用的固定辅助矩阵（$90^\circ$ 旋转矩阵 $\mathbf{W}$ 与反对称矩阵 $\mathbf{Z}$）</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{M} = [-\mathbf{a}\;\; \mathbf{b}]$</td>
+            <td>$\mathbb{R}^{3\times 2}$</td>
+            <td>桥梁方程求解深度 $(Z_1, Z_2)$ 的系数矩阵（$\mathbf{a} = \mathbf{R}\hat{\mathbf{x}}_1,\; \mathbf{b} = \hat{\mathbf{x}}_2$）</td>
+          </tr>
+          <tr>
+            <td>$(\mathbf{R}^*, \mathbf{t}^*)$</td>
+            <td>$SO(3),\, \mathbb{R}^3$</td>
+            <td>经 Cheirality 正深度检验（$Z_1 > 0$ 且 $Z_2 > 0$）筛选出的唯一真实相对位姿</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 1 -->
+    <section>
+      <h2>1. 求出 $\mathbf{E}$ 以后为什么要做 SVD 分解？</h2>
+      <p>
+        通过 5 点法或 8 点法配合 RANSAC 算出的本质矩阵 $\mathbf{E}$，本质上只是一个将平移与旋转乘在一起的 $3 \times 3$ 数值矩阵：$\mathbf{E} = [\mathbf{t}]_\times \mathbf{R}$。如果不将其拆解，我们便无法得知相机 2 的朝向 $\mathbf{R}$ 与位置方向 $\mathbf{t}$，也无法代回桥梁方程 $Z_2\hat{\mathbf{x}}_2 = Z_1\mathbf{R}\hat{\mathbf{x}}_1 + \mathbf{t}$ 进行三角化重建。对 $\mathbf{E}$ 执行<strong>奇异值分解（SVD）</strong>具有两项核心意义：
+      </p>
+      <ol>
+        <li>
+          <strong>纠偏（投影回合法的本质矩阵空间）：</strong>受像素观测噪声影响，直接解出的 $\mathbf{E}_{\text{raw}}$ 的三个奇异值往往不满足 $(\sigma, \sigma, 0)$。通过 SVD 将其奇异值强制修正为 $\boldsymbol{\Sigma} = \operatorname{diag}(1, 1, 0)$，可将其投影为距离最近且严格满足 $\mathbf{E} = [\mathbf{t}]_\times \mathbf{R}$ 结构的合法本质矩阵。
+        </li>
+        <li>
+          <strong>解耦（解析拆开 $[\mathbf{t}]_\times$ 与 $\mathbf{R}$）：</strong>SVD 天然将矩阵分解为“正交矩阵 $\times$ 对角矩阵 $\times$ 正交矩阵”。而对角矩阵 $\operatorname{diag}(1, 1, 0)$ 可以借助两个极简的固定矩阵精确拆为“反对称矩阵 $\times$ 旋转矩阵”，从而直接给出 $\mathbf{R}$ 与 $\mathbf{t}$ 的<strong>闭式解析解</strong>。
+        </li>
+      </ol>
+    </section>
+
+    <!-- Section 2 -->
+    <section>
+      <h2>2. 零跳步推导：如何从 $\mathbf{E} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top$ 拆出 4 组 $(\mathbf{R}, \mathbf{t})$？</h2>
+
+      <h3>2.1 前置工具：两个固定的 $3 \times 3$ 辅助矩阵</h3>
+      <p>
+        定义绕 $z$ 轴旋转 $90^\circ$ 的正交矩阵 $\mathbf{W}$ 与最简单的反对称矩阵 $\mathbf{Z}$：
+      </p>
+      $$\mathbf{W} = \begin{bmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 1 \end{bmatrix}, \qquad \mathbf{Z} = \begin{bmatrix} 0 & 1 & 0 \\ -1 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix} \tag{1}$$
+      <p>
+        容易直接口算验证三条性质：① $\mathbf{W}$ 为合法旋转矩阵（$\mathbf{W}^\top = \mathbf{W}^{-1},\; \det(\mathbf{W}) = +1$）；② $\mathbf{Z}$ 为反对称矩阵（$\mathbf{Z}^\top = -\mathbf{Z}$）；③ 二者的乘积恰好等于 $\boldsymbol{\Sigma} = \operatorname{diag}(1, 1, 0)$：
+      </p>
+      $$\mathbf{Z}\mathbf{W} = \begin{bmatrix} 0 & 1 & 0 \\ -1 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix}\begin{bmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 1 \end{bmatrix} = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{bmatrix} = \boldsymbol{\Sigma} \tag{2a}$$
+      $$(-\mathbf{Z})\mathbf{W}^\top = \begin{bmatrix} 0 & -1 & 0 \\ 1 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix}\begin{bmatrix} 0 & 1 & 0 \\ -1 & 0 & 0 \\ 0 & 0 & 1 \end{bmatrix} = \begin{bmatrix} 1 & 0 & 0 \\ 0 & 1 & 0 \\ 0 & 0 & 0 \end{bmatrix} = \boldsymbol{\Sigma} \tag{2b}$$
+
+      <h3>2.2 正式推导（3 步得出全部 4 组候选解）</h3>
+      <p>
+        <strong>第 1 步：对 $\mathbf{E}$ 做 SVD 并规范化符号。</strong>对 $\mathbf{E}$ 进行奇异值分解并将奇异值归一化投影为 $\boldsymbol{\Sigma} = \operatorname{diag}(1, 1, 0)$：
+      </p>
+      $$\mathbf{E} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top \tag{3}$$
+      <p>
+        若 $\det(\mathbf{U}) < 0$ 或 $\det(\mathbf{V}) < 0$，将对应正交矩阵整体取负号，以保证 $\det(\mathbf{U}) = \det(\mathbf{V}) = +1$，确保后续构造出的 $\mathbf{R}$ 属于右手系纯旋转 $SO(3)$ 而非镜像反射。
+      </p>
+
+      <p>
+        <strong>第 2 步：插入单位矩阵 $\mathbf{U}^\top\mathbf{U} = \mathbf{I}_3$，拼出 $[\mathbf{t}]_\times \cdot \mathbf{R}$ 结构。</strong>将式 (2a) 与 (2b) 分别代入式 (3)，并在 $\mathbf{Z}$ 与 $\mathbf{W}$ 之间插入 $\mathbf{U}^\top\mathbf{U}$：
+      </p>
+      $$\text{拆法 1：}\quad \mathbf{E} = \mathbf{U}(\mathbf{Z}\mathbf{W})\mathbf{V}^\top = \mathbf{U}\mathbf{Z}(\mathbf{U}^\top\mathbf{U})\mathbf{W}\mathbf{V}^\top = \underbrace{\left(\mathbf{U}\mathbf{Z}\mathbf{U}^\top\right)}_{[\mathbf{t}]_\times} \underbrace{\left(\mathbf{U}\mathbf{W}\mathbf{V}^\top\right)}_{\mathbf{R}_1} \tag{4a}$$
+      $$\text{拆法 2：}\quad \mathbf{E} = \mathbf{U}(-\mathbf{Z}\mathbf{W}^\top)\mathbf{V}^\top = \mathbf{U}(-\mathbf{Z})(\mathbf{U}^\top\mathbf{U})\mathbf{W}^\top\mathbf{V}^\top = \underbrace{\left(-\mathbf{U}\mathbf{Z}\mathbf{U}^\top\right)}_{-[\mathbf{t}]_\times} \underbrace{\left(\mathbf{U}\mathbf{W}^\top\mathbf{V}^\top\right)}_{\mathbf{R}_2} \tag{4b}$$
+      <p>
+        逐项验证其合法性：令 $\mathbf{S} = \mathbf{U}\mathbf{Z}\mathbf{U}^\top$，有 $\mathbf{S}^\top = \mathbf{U}\mathbf{Z}^\top\mathbf{U}^\top = -\mathbf{U}\mathbf{Z}\mathbf{U}^\top = -\mathbf{S}$，故左侧严格为反对称矩阵；右侧 $\mathbf{R}_1 = \mathbf{U}\mathbf{W}\mathbf{V}^\top$ 与 $\mathbf{R}_2 = \mathbf{U}\mathbf{W}^\top\mathbf{V}^\top$ 均为三个行列式为 $+1$ 的正交矩阵之积，严格满足 $\mathbf{R}^\top\mathbf{R} = \mathbf{I}_3$ 且 $\det(\mathbf{R}) = +1$。
+      </p>
+
+      <p>
+        <strong>第 3 步：由零空间直接读出平移向量 $\mathbf{t}$ 与 4 组候选解。</strong>由反对称矩阵性质可知 $[\mathbf{t}]_\times \mathbf{t} = \mathbf{t} \times \mathbf{t} = \mathbf{0}$，即 $\mathbf{t}$ 位于 $[\mathbf{t}]_\times$ 的零空间中。将正交矩阵 $\mathbf{U}$ 按列写为 $\mathbf{U} = [\mathbf{u}_1,\; \mathbf{u}_2,\; \mathbf{u}_3]$，检验第 3 列 $\mathbf{u}_3$（因 $\mathbf{U}^\top\mathbf{u}_3 = (0, 0, 1)^\top$）：
+      </p>
+      $$\left(\mathbf{U}\mathbf{Z}\mathbf{U}^\top\right)\mathbf{u}_3 = \mathbf{U}\begin{bmatrix} 0 & 1 & 0 \\ -1 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix}\begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix} = \mathbf{U}\begin{bmatrix} 0 \\ 0 \\ 0 \end{bmatrix} = \mathbf{0} \tag{5}$$
+      <p>
+        又 $\|\mathbf{u}_3\|_2 = 1$，故单位平移向量必满足 $\mathbf{t} = \pm\mathbf{u}_3$。进一步注意到对极约束 $\hat{\mathbf{x}}_2^\top \mathbf{E}\,\hat{\mathbf{x}}_1 = 0$ 对 $\mathbf{E}$ 与 $-\mathbf{E}$ 完全等价（符号不定），将 $\mathbf{E}$ 取负号等价于令 $\mathbf{t}$ 反向而 $\mathbf{R}_1, \mathbf{R}_2$ 不变。由此，2 种旋转与 2 种平移方向组合出<strong>全部 4 组候选解</strong>：
+      </p>
+      $$(\mathbf{R}_1,\, +\mathbf{u}_3), \qquad (\mathbf{R}_1,\, -\mathbf{u}_3), \qquad (\mathbf{R}_2,\, +\mathbf{u}_3), \qquad (\mathbf{R}_2,\, -\mathbf{u}_3) \tag{6}$$
+
+      <h3>2.3 第 4 步：代回桥梁方程解深度 $(Z_1, Z_2)$ + 正深度约束选唯一解 $\longrightarrow$ 算出 3D 坐标 $\mathbf{X}_w$</h3>
+      <p>
+        拿到式 (6) 中的 4 组候选 $(\mathbf{R}, \mathbf{t})$ 后，我们需要对每一组候选位姿实际算出每对内点的深度 $(Z_1, Z_2)$，再用正深度约束筛出唯一的真解，最后还原出三维世界坐标 $\mathbf{X}_w$。下面给出这一步的完整推导。
+      </p>
+
+      <p>
+        <strong>（a）把桥梁方程改写成 $3 \times 2$ 线性方程组，解出 $(Z_1, Z_2)$：</strong>回到第 3 章的双视图桥梁方程 $Z_2\,\hat{\mathbf{x}}_2 = Z_1\,\mathbf{R}\hat{\mathbf{x}}_1 + \mathbf{t}$。此时 $(\mathbf{R}, \mathbf{t})$ 为当前正在测试的候选解，$\hat{\mathbf{x}}_1, \hat{\mathbf{x}}_2$ 已知，未知数只有两个标量 $Z_1, Z_2$。把未知项全部移到左侧，记已知列向量 $\mathbf{a} \triangleq \mathbf{R}\hat{\mathbf{x}}_1$、$\mathbf{b} \triangleq \hat{\mathbf{x}}_2$：
+      </p>
+      $$-\mathbf{a}\,Z_1 + \mathbf{b}\,Z_2 = \mathbf{t} \quad \Longleftrightarrow \quad \underbrace{\begin{bmatrix} -\mathbf{a} & \mathbf{b} \end{bmatrix}}_{\mathbf{M} \in \mathbb{R}^{3\times 2}} \begin{bmatrix} Z_1 \\ Z_2 \end{bmatrix} = \mathbf{t} \tag{7}$$
+      <p>
+        式 (7) 有 3 个标量方程、2 个未知数，是一个<strong>超定线性方程组</strong>：理想无噪声时两条视线精准相交，存在精确解；实际存在像素噪声时，两条视线往往略微擦肩而过（异面直线），此时通过最小二乘 $\min_{Z_1, Z_2} \|\mathbf{M}\mathbf{z} - \mathbf{t}\|_2^2$ 求两条射线之间距离最近的点，由正规方程直接给出闭式解：
+      </p>
+      $$\begin{bmatrix} Z_1 \\ Z_2 \end{bmatrix} = \left(\mathbf{M}^\top \mathbf{M}\right)^{-1} \mathbf{M}^\top \mathbf{t} = \begin{bmatrix} \|\mathbf{a}\|_2^2 & -\mathbf{a}^\top\mathbf{b} \\ -\mathbf{a}^\top\mathbf{b} & \|\mathbf{b}\|_2^2 \end{bmatrix}^{-1} \begin{bmatrix} -\mathbf{a}^\top\mathbf{t} \\ \mathbf{b}^\top\mathbf{t} \end{bmatrix} \tag{8}$$
+      <p>
+        只需对一个 $2 \times 2$ 矩阵求逆，即可瞬间算出 $(Z_1, Z_2)$。<em>（注：也可以对桥梁方程两边左叉乘 $\hat{\mathbf{x}}_2$ 消去 $Z_2$，直接得等价闭式解 $Z_1 = -\dfrac{(\hat{\mathbf{x}}_2 \times \mathbf{a})^\top (\hat{\mathbf{x}}_2 \times \mathbf{t})}{\|\hat{\mathbf{x}}_2 \times \mathbf{a}\|_2^2}$。）</em>
+      </p>
+
+      <div class="env-block env-remark">
+        <span class="env-title">几何洞察（为何纯旋转无法三角化？）.</span>
+        计算式 (8) 中 $2 \times 2$ 矩阵的行列式：$\det(\mathbf{M}^\top\mathbf{M}) = \|\mathbf{a}\|_2^2\|\mathbf{b}\|_2^2 - (\mathbf{a}^\top\mathbf{b})^2 = \|\mathbf{a}\|_2^2\|\mathbf{b}\|_2^2 \sin^2\alpha$，其中 $\alpha$ 正是两条视线的<strong>三角化夹角</strong>。当相机纯旋转或场景无穷远时，$\alpha \to 0 \implies \det(\mathbf{M}^\top\mathbf{M}) \to 0$，矩阵奇异不可逆，深度 $(Z_1, Z_2)$ 彻底无解——这从代数上印证了第 3 章的退化结论。
+      </div>
+
+      <p>
+        <strong>（b）正深度约束（Cheirality Check）筛出唯一真解：</strong>将式 (6) 的 4 组候选解分别代入式 (8)，计算所有内点对应的 $(Z_1^{(i)}, Z_2^{(i)})$，统计同时满足
+      </p>
+      $$Z_1^{(i)} > 0 \quad \text{且} \quad Z_2^{(i)} > 0 \tag{9}$$
+      <p>
+        的内点数量。几何上，4 组解对应相机 2 绕基线翻转 $180^\circ$（twisted pair）与平移反向的四种组合，其余 3 组都会把三维点算到至少一台相机的脑后（负深度），<strong>有且仅有 1 组解</strong> $(\mathbf{R}^*, \mathbf{t}^*)$ 让绝大部分内点同时位于两台相机正前方。
+      </p>
+
+      <p>
+        <strong>（c）算出最终 3D 世界坐标 $\mathbf{X}_w$（中点三角化）：</strong>确定唯一真解 $(\mathbf{R}^*, \mathbf{t}^*)$ 与深度 $(Z_1, Z_2)$ 后，因初始化阶段规定相机 1 坐标系即为世界坐标系（$\mathbf{X}_w \equiv \mathbf{X}_1$），两条射线在世界坐标系下给出的三维点分别为：
+      </p>
+      $$\mathbf{X}_w^{(1)} = Z_1\,\hat{\mathbf{x}}_1, \qquad \mathbf{X}_w^{(2)} = (\mathbf{R}^*)^\top\left(Z_2\,\hat{\mathbf{x}}_2 - \mathbf{t}^*\right) \tag{10}$$
+      <p>
+        无噪声时 $\mathbf{X}_w^{(1)} = \mathbf{X}_w^{(2)}$；存在观测噪声时，取两条异面射线公垂线的中点（即两者的平均）作为最终三维世界坐标：
+      </p>
+      $$\mathbf{X}_w = \frac{1}{2}\left(\mathbf{X}_w^{(1)} + \mathbf{X}_w^{(2)}\right) = \frac{1}{2}\left[Z_1\,\hat{\mathbf{x}}_1 + (\mathbf{R}^*)^\top\left(Z_2\,\hat{\mathbf{x}}_2 - \mathbf{t}^*\right)\right] \tag{11}$$
+
+      <!-- Interactive Cheirality Check Figure -->
+      <figure class="paper-figure">
+        <div class="fig-toolbar">
+          <div class="fig-group">
+            <button data-sol="0" class="fig-btn sol-btn active">解 1：(R₁, +u₃) ✓</button>
+            <button data-sol="1" class="fig-btn sol-btn">解 2：(R₁, −u₃)</button>
+            <button data-sol="2" class="fig-btn sol-btn">解 3：(R₂, +u₃)</button>
+            <button data-sol="3" class="fig-btn sol-btn">解 4：(R₂, −u₃)</button>
+          </div>
+          <span class="mono" id="cheiralityBadge">Z₁ > 0, Z₂ > 0（唯一合法解）</span>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="canvasCheirality"></canvas>
+        </div>
+
+        <div class="fig-status">
+          <span id="cheiralityDesc"></span>
+        </div>
+
+        <figcaption>
+          <strong>Figure 1.</strong> 本质矩阵 SVD 分解得到的 4 组候选解 $(\mathbf{R}, \mathbf{t})$ 与正深度检验（Cheirality Check）俯视示意。蓝色与橙色扇形分别代表相机 1、相机 2 的正深度视场（$Z > 0$），灰色虚线为视线反向延长线（$Z < 0$）。仅当交点 $P$ 同时落入两个正深度视场内时，该组位姿才物理成立。
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 3 -->
+    <section>
+      <h2>3. 从 $\mathbf{X}_1$ 到 $\mathbf{X}_2$ 的 $(\mathbf{R}, \mathbf{t})$ 整条链路与世界坐标系的建立</h2>
+
+      <h3>3.1 端到端完整链路：从两张照片像素到 $(\mathbf{R}, \mathbf{t})$ 与三维点</h3>
+      <p>
+        串联第 1 至第 4 章的全部推导，从原始两张照片的匹配像素出发，求解相对位姿 $(\mathbf{R}, \mathbf{t})$（满足 $\mathbf{X}_2 = \mathbf{R}\mathbf{X}_1 + \mathbf{t}$）并恢复三维点云的完整数学链路如下：
+      </p>
+      $$\begin{aligned}
+      &\text{① 特征提取与匹配} \;\longrightarrow\; \text{候选像素点对 } \{(\tilde{\mathbf{x}}_1^{(i)}, \tilde{\mathbf{x}}_2^{(i)})\} \\
+      &\xrightarrow{\text{② 左乘 }\mathbf{K}_1^{-1},\,\mathbf{K}_2^{-1}} \text{归一化齐次坐标（射线方向） } \{(\hat{\mathbf{x}}_1^{(i)}, \hat{\mathbf{x}}_2^{(i)})\} \\
+      &\xrightarrow{\text{③ RANSAC + 5/8 点法}} \text{本质矩阵 } \mathbf{E} \text{ 与干净内点集 } \bar{\mathcal{M}}_{12} \\
+      &\xrightarrow{\text{④ SVD 分解 }\mathbf{E} = \mathbf{U}\boldsymbol{\Sigma}\mathbf{V}^\top} \text{4 组候选相对位姿 } (\mathbf{R}_1/\mathbf{R}_2,\; \pm\mathbf{u}_3) \\
+      &\xrightarrow{\text{⑤ 正深度检验 } Z_1>0,\, Z_2>0} \text{唯一真实相对位姿 } (\mathbf{R}, \mathbf{t}) \text{（即 }\mathbf{X}_2 = \mathbf{R}\mathbf{X}_1 + \mathbf{t}\text{）} \\
+      &\xrightarrow{\text{⑥ 代回桥梁方程 } Z_2\hat{\mathbf{x}}_2 = Z_1\mathbf{R}\hat{\mathbf{x}}_1 + \mathbf{t}} \text{解出深度 } (Z_1, Z_2) \text{ 与三维点 } \mathbf{X}_1 = Z_1\hat{\mathbf{x}}_1
+      \end{aligned} \tag{12}$$
+
+      <h3>3.2 相机坐标到底是如何变成世界坐标的？</h3>
+      <p>
+        三维物理空间本身没有天然的绝对原点。在增量式 SfM 中，相机坐标系向统一世界坐标系 $\mathbf{X}_w$ 的过渡分为<strong>初始化立标杆</strong>与<strong>增量注册对齐</strong>两个阶段：
+      </p>
+
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th style="width: 20%;">重建阶段</th>
+            <th style="width: 26%;">外参求解方式</th>
+            <th style="width: 27%;">世界 $\to$ 相机变换</th>
+            <th style="width: 27%;">相机 $\to$ 世界变换</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>阶段 A：相机 1</strong><br />（种子首帧）</td>
+            <td>人为规定为世界原点<br />$\mathbf{R}_1 = \mathbf{I}_3,\; \mathbf{t}_1 = \mathbf{0}$</td>
+            <td>$\mathbf{X}_1 = \mathbf{X}_w$</td>
+            <td>$\mathbf{X}_w = \mathbf{X}_1$<br />（光心 $\mathbf{O}_{w1} = \mathbf{0}$）</td>
+          </tr>
+          <tr>
+            <td><strong>阶段 A：相机 2</strong><br />（种子次帧）</td>
+            <td>$\mathbf{E}$ 的 SVD 分解 +<br />正深度检验得 $(\mathbf{R}, \mathbf{t})$</td>
+            <td>$\mathbf{X}_2 = \mathbf{R}_2\mathbf{X}_w + \mathbf{t}_2$<br />（取 $\mathbf{R}_2=\mathbf{R},\, \mathbf{t}_2=\mathbf{t}$）</td>
+            <td>$\mathbf{X}_w = \mathbf{R}_2^\top(\mathbf{X}_2 - \mathbf{t}_2)$<br />（光心 $\mathbf{O}_{w2} = -\mathbf{R}_2^\top\mathbf{t}_2$）</td>
+          </tr>
+          <tr>
+            <td><strong>阶段 B：相机 $k$</strong><br />（$k \ge 3$ 新帧）</td>
+            <td>2D–3D 对应点求解 <strong>PnP</strong><br />直接得 $(\mathbf{R}_k, \mathbf{t}_k)$</td>
+            <td>$\mathbf{X}_k = \mathbf{R}_k\mathbf{X}_w + \mathbf{t}_k$</td>
+            <td>$\mathbf{X}_w = \mathbf{R}_k^\top(\mathbf{X}_k - \mathbf{t}_k)$<br />（光心 $\mathbf{O}_{wk} = -\mathbf{R}_k^\top\mathbf{t}_k$）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ol>
+        <li>
+          <strong>阶段 A（两视图初始化 —— 人为立标杆）：</strong>SfM 强行规定种子对中第一张照片的相机 1 坐标系即为全局世界坐标系（$\mathbf{X}_w \equiv \mathbf{X}_1$）。于是两视图三角化算出的 $\mathbf{X}_1 = Z_1\hat{\mathbf{x}}_1$ 直接就是首批三维点云的世界坐标 $\mathbf{X}_w$；而从 $\mathbf{E}$ 分解出的相对位姿 $(\mathbf{R}, \mathbf{t})$ 自动成为相机 2 的全局外参 $(\mathbf{R}_2, \mathbf{t}_2)$，相机 2 的局部坐标只需通过式 $\mathbf{X}_w = \mathbf{R}_2^\top(\mathbf{X}_2 - \mathbf{t}_2)$ 即可转回世界坐标系。
+        </li>
+        <li>
+          <strong>阶段 B（后续第 $k$ 张图 —— 经 PnP 对齐到同一世界地图）：</strong>一旦阶段 A 建立起首批带世界坐标 $\mathbf{X}_w$ 的三维点云，新加入的第 $k$ 张照片便不再依赖 $\mathbf{E}$ 的两两分解，而是通过其二维特征点与已有三维世界点 $\mathbf{X}_w$ 的 2D–3D 匹配关系直接求解 <strong>PnP（Perspective-n-Point）</strong>，一步获得它在同一世界坐标系下的外参 $(\mathbf{R}_k, \mathbf{t}_k)$。此后，任意已注册相机 $k$ 的局部坐标 $\mathbf{X}_k$ 均通过 $\mathbf{X}_w = \mathbf{R}_k^\top(\mathbf{X}_k - \mathbf{t}_k)$ 统一映射到这张不断生长的三维世界地图上。
+        </li>
+      </ol>
+
+      <div class="env-block">
+        <span class="env-title">Remark 4.1（承上启下）.</span>
+        至此，我们打通了从“二维像素匹配 $\to$ 基础矩阵 $\mathbf{F}$ 与本质矩阵 $\mathbf{E}$ $\to$ SVD 分解得 $(\mathbf{R}, \mathbf{t})$ $\to$ 建立统一世界坐标系”的完整几何主线。下一阶段将深入工程核心：在带像素噪声的实际场景下，如何用 <strong>DLT 与递归 RANSAC 三角化</strong>精确求交得到 $\mathbf{X}_w$，以及如何用 <strong>PnP 与 Bundle Adjustment（BA）</strong>将成千上万张照片稳定地拼入同一世界坐标系。
+      </div>
+    </section>
+
+    <footer class="paper-footer">
+      SfM Study Notes &middot; Chapter 4: Essential Matrix SVD, Relative Pose Pipeline &amp; World Coordinate Frame
+    </footer>
+  </article>
+
+  <script>
+    // Reliable KaTeX auto-render initialization
+    function initMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false,
+          strict: 'ignore'
+        });
+      } else {
+        const warn = document.getElementById('katex-warn');
+        if (warn) warn.style.display = 'block';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', initMath);
+    window.addEventListener('load', function () {
+      if (typeof renderMathInElement === 'function' && !document.querySelector('.katex')) {
+        initMath();
+      }
+    });
+
+    // Interactive Cheirality Check (4 SVD Solutions) Canvas
+    const canvas = document.getElementById('canvasCheirality');
+    const ctx = canvas.getContext('2d');
+    const solBtns = document.querySelectorAll('.sol-btn');
+    const badge = document.getElementById('cheiralityBadge');
+    const desc = document.getElementById('cheiralityDesc');
+
+    let solIdx = 0;
+
+    // 4 canonical solutions in top-down (X, Z) world frame (Cam 1 fixed at origin looking +Z)
+    const configs = [
+      {
+        title: '解 1：(R₁, +u₃)',
+        o2: { x: 2.2, z: 0.0 },
+        yaw2: -0.36, // looking inward (+Z, -X)
+        P: { x: 0.65, z: 3.15 },
+        z1Pos: true, z2Pos: true,
+        badge: 'Z₁ > 0, Z₂ > 0  ✓ 唯一合法真解',
+        desc: '相机 1 与相机 2 的正深度视线在两台相机正前方真实相交（Z₁ > 0 且 Z₂ > 0），通过 Cheirality 正深度检验！'
+      },
+      {
+        title: '解 2：(R₁, −u₃)',
+        o2: { x: -2.2, z: 0.0 },
+        yaw2: -0.36, // same rotation, opposite translation
+        P: { x: -0.65, z: -3.15 },
+        z1Pos: false, z2Pos: false,
+        badge: 'Z₁ < 0, Z₂ < 0  ✗ 淘汰',
+        desc: '平移方向取反（−u₃）后，两条视线只能在两台相机背后的反向延长线上相交（Z₁ < 0 且 Z₂ < 0），物理上不可能。'
+      },
+      {
+        title: '解 3：(R₂, +u₃)',
+        o2: { x: 2.2, z: 0.0 },
+        yaw2: Math.PI - 0.36, // rotated 180 deg around baseline (twisted pair)
+        P: { x: 1.05, z: 1.55 },
+        z1Pos: true, z2Pos: false,
+        badge: 'Z₁ > 0, Z₂ < 0  ✗ 淘汰',
+        desc: 'Twisted Pair（相机 2 绕基线翻转 180°）：交点虽然在相机 1 前方（Z₁ > 0），但落在了相机 2 的脑后（Z₂ < 0），淘汰。'
+      },
+      {
+        title: '解 4：(R₂, −u₃)',
+        o2: { x: -2.2, z: 0.0 },
+        yaw2: Math.PI - 0.36,
+        P: { x: -1.05, z: -1.55 },
+        z1Pos: false, z2Pos: true,
+        badge: 'Z₁ < 0, Z₂ > 0  ✗ 淘汰',
+        desc: '平移反向叠加 180° 翻转：交点落在相机 2 前方（Z₂ > 0），但却在相机 1 的脑后（Z₁ < 0），淘汰。'
+      }
+    ];
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const W = rect.width, H = rect.height;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const cfg = configs[solIdx];
+      // World to screen: x in [-4.2, 4.2], z in [-4.0, 4.2]
+      const scale = Math.min((W - 60) / 8.2, (H - 44) / 8.0);
+      const toPx = (x, z) => [W * 0.5 + x * scale, H * 0.52 - z * scale];
+
+      // Subtle grid
+      ctx.strokeStyle = 'rgba(24,24,27,0.05)';
+      ctx.lineWidth = 1;
+      for (let x = -4; x <= 4; x++) {
+        const [gx] = toPx(x, 0);
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let z = -4; z <= 4; z++) {
+        const [, gz] = toPx(0, z);
+        ctx.beginPath(); ctx.moveTo(0, gz); ctx.lineTo(W, gz); ctx.stroke();
+      }
+
+      function drawCameraFOV(O, yaw, color, fill, label, lblDx, lblDy) {
+        const [ox, oy] = toPx(O.x, O.z);
+        const fov = 0.44;
+        const len = 3.2;
+        const fx = Math.sin(yaw), fz = Math.cos(yaw);
+        const lx = Math.sin(yaw - fov), lz = Math.cos(yaw - fov);
+        const rx = Math.sin(yaw + fov), rz = Math.cos(yaw + fov);
+        const [pLx, pLy] = toPx(O.x + lx * len, O.z + lz * len);
+        const [pRx, pRy] = toPx(O.x + rx * len, O.z + rz * len);
+        const [pFx, pFy] = toPx(O.x + fx * 1.15, O.z + fz * 1.15);
+
+        // Positive depth cone (Z > 0)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(pLx, pLy);
+        ctx.lineTo(pRx, pRy);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Image plane segment
+        const ipDist = 0.65;
+        const [ipLx, ipLy] = toPx(O.x + lx * ipDist, O.z + lz * ipDist);
+        const [ipRx, ipRy] = toPx(O.x + rx * ipDist, O.z + rz * ipDist);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(ipLx, ipLy); ctx.lineTo(ipRx, ipRy); ctx.stroke();
+
+        // Optical axis short arrow
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pFx, pFy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Center dot
+        ctx.beginPath(); ctx.arc(ox, oy, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+
+        ctx.font = 'italic 700 13px "Times New Roman", "Songti SC", serif';
+        ctx.fillStyle = '#18181b';
+        ctx.fillText(label, ox + lblDx, oy + lblDy);
+        ctx.restore();
+      }
+
+      const O1 = { x: 0, z: 0 };
+      const O2 = cfg.o2;
+      const [o1x, o1y] = toPx(O1.x, O1.z);
+      const [o2x, o2y] = toPx(O2.x, O2.z);
+      const [px, py] = toPx(cfg.P.x, cfg.P.z);
+
+      // Draw FOV cones
+      drawCameraFOV(O1, 0, '#0284c7', 'rgba(2,132,199,0.10)', 'O₁ (Z₁>0 前方)', -44, 18);
+      drawCameraFOV(O2, cfg.yaw2, '#d97706', 'rgba(217,119,6,0.10)', 'O₂', O2.x > 0 ? 10 : -24, 16);
+
+      // Baseline O1 -- O2
+      ctx.save();
+      ctx.strokeStyle = '#52525b';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(o1x, o1y); ctx.lineTo(o2x, o2y); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Ray from O1 to P (solid if Z1 > 0, dashed gray if Z1 < 0)
+      ctx.save();
+      ctx.strokeStyle = cfg.z1Pos ? '#0284c7' : '#94a3b8';
+      ctx.lineWidth = cfg.z1Pos ? 2.0 : 1.5;
+      ctx.setLineDash(cfg.z1Pos ? [] : [5, 4]);
+      ctx.beginPath(); ctx.moveTo(o1x, o1y); ctx.lineTo(px, py); ctx.stroke();
+      ctx.restore();
+
+      // Ray from O2 to P (solid if Z2 > 0, dashed gray if Z2 < 0)
+      ctx.save();
+      ctx.strokeStyle = cfg.z2Pos ? '#d97706' : '#94a3b8';
+      ctx.lineWidth = cfg.z2Pos ? 2.0 : 1.5;
+      ctx.setLineDash(cfg.z2Pos ? [] : [5, 4]);
+      ctx.beginPath(); ctx.moveTo(o2x, o2y); ctx.lineTo(px, py); ctx.stroke();
+      ctx.restore();
+
+      // Intersection point P
+      const valid = cfg.z1Pos && cfg.z2Pos;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fillStyle = valid ? '#16a34a' : '#dc2626';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+
+      ctx.font = 'italic 700 13px "Times New Roman", "Songti SC", serif';
+      ctx.fillStyle = valid ? '#15803d' : '#dc2626';
+      const lbl = `P (${cfg.z1Pos ? 'Z₁>0' : 'Z₁<0'}, ${cfg.z2Pos ? 'Z₂>0' : 'Z₂<0'})`;
+      ctx.fillText(lbl, px + 9, py + (cfg.P.z > 0 ? -7 : 15));
+      ctx.restore();
+
+      badge.textContent = cfg.badge;
+      badge.style.color = valid ? '#15803d' : '#dc2626';
+      desc.textContent = cfg.desc;
+    }
+
+    solBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        solIdx = parseInt(btn.dataset.sol, 10);
+        solBtns.forEach(b => b.classList.toggle('active', b === btn));
+        draw();
+      });
+    });
+
+    window.addEventListener('resize', draw);
+    draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第 1 章：对极几何直觉与基础矩阵约束</title>
+
+  <!-- KaTeX for LaTeX mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-desk: #f3f3f0;
+      --bg-paper: #ffffff;
+      --ink-main: #18181b;
+      --ink-secondary: #3f3f46;
+      --ink-muted: #63636b;
+      --rule-strong: #18181b;
+      --rule-light: #d4d4d8;
+      --accent: #1e3a5f;
+      --box-bg: #fafaf9;
+      --font-serif: "Crimson Pro", "STIX Two Text", "Times New Roman", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 36px 20px 64px;
+      background-color: var(--bg-desk);
+      color: var(--ink-main);
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Main Academic Paper Sheet */
+    .paper {
+      max-width: 840px;
+      margin: 0 auto;
+      background: var(--bg-paper);
+      padding: 60px 70px 72px;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06), 0 0 1px rgba(0, 0, 0, 0.12);
+      border-radius: 2px;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px 8px 36px; }
+      .paper { padding: 32px 22px 44px; }
+    }
+
+    /* Paper Title Header */
+    header.paper-header {
+      text-align: center;
+      margin-bottom: 34px;
+      padding-bottom: 20px;
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    header.paper-header h1 {
+      font-size: 1.72rem;
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 0 0 10px 0;
+      color: var(--ink-main);
+      letter-spacing: 0.01em;
+    }
+
+    header.paper-header .paper-subtitle {
+      font-size: 0.98rem;
+      color: var(--ink-secondary);
+      margin: 0 0 6px 0;
+    }
+
+    header.paper-header .paper-meta {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      font-style: italic;
+      margin: 0;
+    }
+
+    /* Headings */
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 36px 0 14px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--rule-light);
+      color: var(--ink-main);
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 22px 0 8px 0;
+      color: var(--ink-main);
+    }
+
+    p {
+      margin: 0 0 12px 0;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    ol, ul {
+      margin: 8px 0 16px 0;
+      padding-left: 1.65em;
+    }
+
+    li {
+      margin-bottom: 8px;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    /* Academic Table (Booktabs Style) */
+    table.paper-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px;
+      font-size: 0.91rem;
+      line-height: 1.6;
+    }
+
+    table.paper-table thead tr {
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    table.paper-table tbody {
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    table.paper-table th,
+    table.paper-table td {
+      padding: 6px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.paper-table th {
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    /* LaTeX-style Environment Blocks */
+    .env-block {
+      margin: 18px 0;
+      padding: 13px 18px;
+      background: var(--box-bg);
+      border-left: 3px solid var(--accent);
+    }
+
+    .env-block.env-remark {
+      border-left-color: #9ca3af;
+      background: #fcfcfb;
+      color: var(--ink-secondary);
+    }
+
+    .env-title {
+      font-weight: 700;
+      color: var(--ink-main);
+      margin-right: 6px;
+    }
+
+    .env-block p:last-child { margin-bottom: 0; }
+
+    /* KaTeX Display Equation Polish */
+    .katex-display {
+      margin: 14px 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+
+    .katex {
+      font-size: 1.03em;
+    }
+
+    #katex-warn {
+      display: none;
+      margin: 0 0 20px 0;
+      padding: 10px 14px;
+      border: 1px solid #d97706;
+      background: #fffbeb;
+      color: #92400e;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+    }
+
+    /* Academic Figure Frame for 3D Interactive Canvas */
+    figure.paper-figure {
+      margin: 24px 0 28px;
+      padding: 0;
+    }
+
+    .fig-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 8px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-bottom: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .fig-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fig-btn {
+      padding: 3px 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .fig-btn:hover {
+      border-color: var(--ink-main);
+      background: #f8fafc;
+    }
+    .fig-btn.active {
+      background: var(--ink-main);
+      color: #ffffff;
+      border-color: var(--ink-main);
+    }
+
+    .fig-slider {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fig-slider input[type="range"] {
+      width: 96px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-main);
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 410px;
+      border: 1px solid var(--rule-light);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    .fig-legend {
+      pointer-events: none;
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #e4e4e7;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; }
+    .swatch-box { display: inline-block; width: 10px; height: 10px; }
+    .swatch-line { display: inline-block; width: 13px; height: 2.5px; }
+
+    .fig-hint {
+      pointer-events: none;
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.88);
+      padding: 2px 7px;
+      border: 1px solid #e4e4e7;
+    }
+
+    .fig-status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-top: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      text-align: justify;
+    }
+
+    footer.paper-footer {
+      margin-top: 44px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-light);
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <article class="paper">
+    <header class="paper-header">
+      <h1>第 1 章：对极几何、基础矩阵约束与 RANSAC 估计</h1>
+      <p class="paper-subtitle">Structure-from-Motion 学习笔记 &middot; 几何校验（Geometric Verification）核心原理</p>
+      <p class="paper-meta">Reference: J. L. Sch&ouml;nberger &amp; J.-M. Frahm, &ldquo;Structure-from-Motion Revisited,&rdquo; CVPR 2016 (Sec. 2.1)</p>
+    </header>
+
+    <div id="katex-warn">
+      提示：未能从 CDN 加载 KaTeX 公式渲染脚本，当前显示为原始 LaTeX 源码。请确认网络连接正常后刷新页面。
+    </div>
+
+    <!-- Global Master Notation Table -->
+    <section>
+      <h2>0. 全系列统一数学符号总表（Notation）</h2>
+      <p>
+        为保证第 1 至第 3 章（及后续章节）的推导口径完全一致，本系列笔记统一采用以下符号约定：大写粗体表示三维点或矩阵，小写粗体表示二维/齐次向量，波浪线 $\tilde{\cdot}$ 表示<strong>像素齐次坐标</strong>，横线 $\bar{\cdot}$ 表示<strong>二维归一化坐标</strong>，尖帽 $\hat{\cdot}$ 表示<strong>归一化齐次坐标（射线方向）</strong>；单相机场景下标用 $c$，双视图场景下标用 $1, 2$。
+      </p>
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th style="width: 24%;">符号</th>
+            <th style="width: 18%;">维度 / 类型</th>
+            <th style="width: 58%;">统一物理与数学含义</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>$P,\; p_i,\; l_i$</td>
+            <td>几何实体</td>
+            <td>三维空间点、图 $i$ 中的像素像点、图 $i$ 中的对极线（几何图示记号）</td>
+          </tr>
+          <tr>
+            <td>$O_c,\; O_1, O_2$</td>
+            <td>几何点</td>
+            <td>相机光心（单相机记 $O_c$，双视图记 $O_1, O_2$）；世界坐标向量记 $\mathbf{O}_w$</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{X}_w = (X_w, Y_w, Z_w)^\top$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>空间点在<strong>世界坐标系</strong>下的三维坐标</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{X}_c,\; \mathbf{X}_1, \mathbf{X}_2$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>空间点在<strong>相机坐标系</strong>下的三维坐标；第三分量 $Z_c$（或 $Z_1, Z_2$）为深度</td>
+          </tr>
+          <tr>
+            <td>$(x, y)^\top$</td>
+            <td>$\mathbb{R}^2$</td>
+            <td>物理像平面（CMOS 芯片）上的连续坐标（单位：$\text{mm}$）</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{x} = (u, v)^\top$</td>
+            <td>$\mathbb{R}^2$</td>
+            <td>二维<strong>像素坐标</strong>（单位：$\text{px}$，原点在图像左上角）</td>
+          </tr>
+          <tr>
+            <td>$\tilde{\mathbf{x}} = (u, v, 1)^\top$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td><strong>像素齐次坐标</strong>（双视图记 $\tilde{\mathbf{x}}_1, \tilde{\mathbf{x}}_2$）</td>
+          </tr>
+          <tr>
+            <td>$\bar{\mathbf{x}} = (\bar{x}, \bar{y})^\top$</td>
+            <td>$\mathbb{R}^2$</td>
+            <td>二维<strong>归一化图像坐标</strong>，满足 $\bar{x} = X_c/Z_c,\; \bar{y} = Y_c/Z_c$（$Z_c=1$ 平面）</td>
+          </tr>
+          <tr>
+            <td>$\hat{\mathbf{x}} = (\bar{x}, \bar{y}, 1)^\top$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td><strong>归一化齐次坐标</strong>，满足 $\hat{\mathbf{x}} = \mathbf{K}^{-1}\tilde{\mathbf{x}} = \frac{1}{Z_c}\mathbf{X}_c$（双视图记 $\hat{\mathbf{x}}_1, \hat{\mathbf{x}}_2$）</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{l}_1, \mathbf{l}_2$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>对极线的齐次直线系数向量 $(a, b, c)^\top$，满足 $au + bv + c = 0$</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{K},\; \mathbf{K}_1, \mathbf{K}_2$</td>
+            <td>$\mathbb{R}^{3\times 3}$</td>
+            <td><strong>相机内参矩阵</strong>，含像素等效焦距 $f_x, f_y$ 与主点 $(c_x, c_y)$</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{R},\; \mathbf{t}$</td>
+            <td>$SO(3),\; \mathbb{R}^3$</td>
+            <td><strong>相机外参</strong>（旋转矩阵与平移向量），默认世界 $\to$ 相机：$\mathbf{X}_c = \mathbf{R}\mathbf{X}_w + \mathbf{t}$</td>
+          </tr>
+          <tr>
+            <td>$[\mathbf{t}]_\times$</td>
+            <td>$\mathbb{R}^{3\times 3}$</td>
+            <td>平移向量 $\mathbf{t}$ 对应的反对称矩阵，满足 $[\mathbf{t}]_\times \mathbf{v} = \mathbf{t} \times \mathbf{v}$</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{F},\; \mathbf{E},\; \mathbf{H}$</td>
+            <td>$\mathbb{R}^{3\times 3}$</td>
+            <td><strong>基础矩阵</strong>（像素对极）、<strong>本质矩阵</strong>（归一化对极）、<strong>单应矩阵</strong>（纯旋转/平面）</td>
+          </tr>
+          <tr>
+            <td>$\mathcal{M}_{12},\; \bar{\mathcal{M}}_{12}$</td>
+            <td>点对集合</td>
+            <td>特征匹配输出的候选匹配集、以及经几何校验保留的内点匹配集（数量 $N_F, N_E, N_H$）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="env-block env-remark">
+        <span class="env-title">本章（第 1 章）核心使用符号.</span>
+        <ul style="margin: 6px 0 0 0;">
+          <li><strong>几何图示：</strong>相机光心 $O_1, O_2$，空间点 $P$，像点 $p_1, p_2$，对极线 $l_2$。</li>
+          <li><strong>代数坐标与直线：</strong>像素齐次坐标 $\tilde{\mathbf{x}}_1, \tilde{\mathbf{x}}_2 \in \mathbb{R}^3$，对极线系数向量 $\mathbf{l}_1, \mathbf{l}_2 \in \mathbb{R}^3$。</li>
+          <li><strong>模型与求解：</strong>基础矩阵 $\mathbf{F} \in \mathbb{R}^{3\times 3}$（拉直向量 $\mathbf{f} \in \mathbb{R}^9$），线性方程组系数矩阵 $\mathbf{A} \in \mathbb{R}^{N\times 9}$。</li>
+          <li><strong>匹配集合：</strong>候选匹配集 $\mathcal{M}_{12}$，几何校验内点集 $\bar{\mathcal{M}}_{12}$，内点数 $N_F = |\bar{\mathcal{M}}_{12}|$。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section 1 -->
+    <section>
+      <h2>1. 几何直觉：为什么两视图之间存在“点到线”的约束？</h2>
+      <p>
+        在特征匹配（Matching）之后，我们得到了一批基于局部外观的候选匹配点对 $\mathcal{M}_{12}$。为了判断这些匹配是否符合真实的三维空间几何关系，首先需要理解双视图成像中的基本规律。考虑两个针孔相机，光心分别为 $O_1$ 与 $O_2$，它们同时观测三维空间中的同一个点 $P$，在两张像平面上的像素投影点分别为 $p_1$ 与 $p_2$。这一过程隐含着四条环环相扣的几何事实：
+      </p>
+      <ol>
+        <li>
+          <strong>三点定面（对极平面）：</strong>两个相机光心 $O_1, O_2$ 与空间点 $P$ 唯一确定一个三维平面，称为<strong>对极平面（Epipolar Plane）</strong>。基线 $\overline{O_1 O_2}$ 以及两条观测视线均位于该平面内。
+        </li>
+        <li>
+          <strong>单目丢深度，点变射线：</strong>仅给定图 1 中的像素点 $p_1$，由于单目成像丢失了深度信息，无法确定空间点 $P$ 距离相机 1 的远近——它可能位于从 $O_1$ 出发并穿过 $p_1$ 的射线 $\overrightarrow{O_1 p_1}$ 上的任意位置（近处的 $P'$、中间的 $P$、远处的 $P''$ 在图 1 中均投影到同一个像素点 $p_1$）。
+        </li>
+        <li>
+          <strong>射线投到图 2，变成一条直线：</strong>将整条空间射线 $\overrightarrow{O_1 p_1}$ 投影至相机 2 的像平面上，空间直线的中心投影仍然是一条直线，称为<strong>对极线（Epipolar Line）</strong> $l_2$。从立体几何上看，$l_2$ 正是对极平面与图 2 像平面的交线。
+        </li>
+        <li>
+          <strong>核心约束（$p_2$ 必落于 $l_2$ 上）：</strong>无论真实空间点 $P$ 沿射线处于何种深度，它在图 2 中的像 $p_2$ 必然落在对极线 $l_2$ 上，不可能偏离该直线。
+        </li>
+      </ol>
+
+      <!-- Interactive 3D Figure -->
+      <figure class="paper-figure">
+        <div class="fig-toolbar">
+          <div class="fig-group">
+            <button id="btnPlay" class="fig-btn active">暂停扫描</button>
+            <label class="fig-slider">
+              <span>深度 $Z$</span>
+              <input id="sliderZ" type="range" min="2.8" max="9.5" step="0.02" value="5.2" />
+              <span id="valZ" class="mono" style="min-width: 28px;">5.2</span>
+            </label>
+            <label class="fig-slider">
+              <span>$p_1$ 高度</span>
+              <input id="sliderV" type="range" min="-0.38" max="0.42" step="0.01" value="0.22" />
+              <span id="valV" class="mono" style="min-width: 38px;">+0.22</span>
+            </label>
+          </div>
+          <div class="fig-group" style="gap: 5px;">
+            <button data-view="iso" class="fig-btn view-btn">默认 3D</button>
+            <button data-view="top" class="fig-btn view-btn">俯视</button>
+            <button data-view="cam2" class="fig-btn view-btn">贴近图 2</button>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="canvas3d"></canvas>
+          <div class="fig-legend">
+            <span class="legend-item"><i class="swatch-dot" style="background:#0284c7;"></i>射线 $O_1 \to p_1$</span>
+            <span class="legend-item"><i class="swatch-box" style="background:rgba(124,58,237,0.18);border:1px solid #7c3aed;"></i>对极平面</span>
+            <span class="legend-item"><i class="swatch-line" style="background:#d97706;"></i>对极线 $l_2$</span>
+            <span class="legend-item"><i class="swatch-dot" style="background:#dc2626;"></i>当前点 $P$ 与 $p_2$</span>
+          </div>
+          <div class="fig-hint">鼠标左键拖拽旋转视角 &middot; 滚轮缩放</div>
+        </div>
+
+        <div class="fig-status">
+          <span>当 $P$ 沿射线在 $P'$ 与 $P''$ 之间滑动时，图 1 的 $p_1$ 保持不动，图 2 的 $p_2$ 始终沿对极线 $l_2$ 运动。</span>
+          <span class="mono" id="liveCoords">p₂ = (-0.31, +0.14) ∈ l₂</span>
+        </div>
+
+        <figcaption>
+          <strong>Figure 1.</strong> 双视图对极几何的三维交互示意。固定图 1 中的像素点 $p_1$ 后，改变空间点 $P$ 的深度 $Z$，其对应像点 $p_2$ 在图 2 像平面上扫出一条直线（对极线 $l_2$）；改变 $p_1$ 的高度，紫色对极平面绕基线 $\overline{O_1 O_2}$ 旋转。
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Section 2 -->
+    <section>
+      <h2>2. 为什么会有 $\tilde{\mathbf{x}}_2^\top \mathbf{F} \tilde{\mathbf{x}}_1 = 0$ 这个公式？</h2>
+      <p>
+        由第 1 节的几何事实出发，接下来我们将“点 $p_2$ 必落在对极线 $l_2$ 上”这一几何直觉翻译为代数方程。从二维解析几何与射影几何的视角看，基础矩阵约束 $\tilde{\mathbf{x}}_2^\top \mathbf{F} \tilde{\mathbf{x}}_1 = 0$ 并非凭空构造的抽象公式，其本质就是平面几何中<strong>“点落在直线上”</strong>的齐次向量写法。
+      </p>
+
+      <h3>2.1 齐次坐标下的“点在直线上”</h3>
+      <p>
+        在二维像素平面上，任意一条直线的一般方程为 $a u + b v + c = 0$。若将像素点 $(u, v)$ 表示为三维<strong>齐次坐标</strong> $\tilde{\mathbf{x}} = (u, v, 1)^\top$，将直线方程的系数记为向量 $\mathbf{l} = (a, b, c)^\top$，则“点 $\tilde{\mathbf{x}}$ 位于直线 $\mathbf{l}$ 上”等价于两者的内积为零：
+      </p>
+      $$a u + b v + c = 0 \quad \Longleftrightarrow \quad \begin{bmatrix} u & v & 1 \end{bmatrix} \begin{bmatrix} a \\ b \\ c \end{bmatrix} = 0 \quad \Longleftrightarrow \quad \tilde{\mathbf{x}}^\top \mathbf{l} = 0 \tag{1}$$
+
+      <h3>2.2 从点到对极线的线性映射</h3>
+      <p>
+        由第 1 节可知，只要给定图 1 中的像素点 $\tilde{\mathbf{x}}_1$，它在图 2 像平面上便<strong>唯一确定了一条对极线</strong> $\mathbf{l}_2$。在射影几何框架下，这种由图 1 的点到图 2 的直线的对应关系是一个<strong>线性映射</strong>，因此可以由一个 $3 \times 3$ 矩阵 $\mathbf{F}$（即基础矩阵，Fundamental Matrix）唯一表示：
+      </p>
+      $$\mathbf{l}_2 = \mathbf{F}\tilde{\mathbf{x}}_1 \tag{2}$$
+
+      <h3>2.3 合并得到对极约束方程</h3>
+      <p>
+        因为图 2 中的匹配点 $\tilde{\mathbf{x}}_2$ 必须落在对极线 $\mathbf{l}_2$ 上，满足 $\tilde{\mathbf{x}}_2^\top \mathbf{l}_2 = 0$。将式 (2) 代入式 (1)，即直接得到基础矩阵的核心约束方程：
+      </p>
+      $$\tilde{\mathbf{x}}_2^\top \underbrace{\left(\mathbf{F}\tilde{\mathbf{x}}_1\right)}_{\mathbf{l}_2} = 0 \quad \Longrightarrow \quad \tilde{\mathbf{x}}_2^\top \mathbf{F} \tilde{\mathbf{x}}_1 = 0 \tag{3}$$
+
+      <div class="env-block">
+        <span class="env-title">Remark 1.1（几何含义与对称性）.</span>
+        式 (3) 可以直接按左右两部分来读：左侧 $\tilde{\mathbf{x}}_2^\top$ 是<strong>图 2 的像素点</strong>，右侧 $\mathbf{F}\tilde{\mathbf{x}}_1$ 是<strong>图 2 的对极线</strong>，两者相乘为零即“点在线上”。若对式 (3) 两边同时取转置，可得
+        $$\tilde{\mathbf{x}}_1^\top \left(\mathbf{F}^\top \tilde{\mathbf{x}}_2\right) = 0, \tag{4}$$
+        其含义完全对称：图 2 中的点 $\tilde{\mathbf{x}}_2$ 经由 $\mathbf{F}^\top$ 映射到图 1 中的对极线 $\mathbf{l}_1 = \mathbf{F}^\top \tilde{\mathbf{x}}_2$，而图 1 中的点 $\tilde{\mathbf{x}}_1$ 也必然落在该对极线上。
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section>
+      <h2>3. 如何从匹配点求解基础矩阵 $\mathbf{F}$ 并完成几何校验？</h2>
+      <p>
+        推导出约束方程 (3) 后，接下来的核心问题是：在两张图像的内参与相对位姿均未知的情况下，<strong>如何利用候选匹配点对 $\mathcal{M}_{12}$ 反解出 $\mathbf{F}$，并借助 $\mathbf{F}$ 剔除误匹配？</strong>
+      </p>
+      <p>
+        首先需要明确 $\mathbf{F}$ 与匹配点的对应关系：基础矩阵 $\mathbf{F}$ 仅由两台相机的内参与相对位姿决定，与场景中具体三维点的坐标无关。因此，<strong>一对拍摄好的图像 $(I_1, I_2)$ 共享唯一一个全局矩阵 $\mathbf{F}$</strong>，画面中所有真正的匹配点对 $(\tilde{\mathbf{x}}_1^{(i)}, \tilde{\mathbf{x}}_2^{(i)})$ 均必须同时满足 $(\tilde{\mathbf{x}}_2^{(i)})^\top \mathbf{F} \tilde{\mathbf{x}}_1^{(i)} = 0$。这一“多对一”的共享关系，使我们可以用少数正确匹配点求出 $\mathbf{F}$，再用求出的 $\mathbf{F}$ 去检验其余所有匹配点。
+      </p>
+
+      <h3>3.1 将一对匹配点展开为一条齐次线性方程</h3>
+      <p>
+        将 $\mathbf{F}$ 的 9 个未知元素展开，并代入任意一对匹配点 $\tilde{\mathbf{x}}_1 = (u_1, v_1, 1)^\top$ 与 $\tilde{\mathbf{x}}_2 = (u_2, v_2, 1)^\top$（为书写简洁略去点索引上标 $(i)$）：
+      </p>
+      $$\begin{bmatrix} u_2 & v_2 & 1 \end{bmatrix} \begin{bmatrix} f_{11} & f_{12} & f_{13} \\ f_{21} & f_{22} & f_{23} \\ f_{31} & f_{32} & f_{33} \end{bmatrix} \begin{bmatrix} u_1 \\ v_1 \\ 1 \end{bmatrix} = 0 \tag{5}$$
+      <p>
+        逐项展开矩阵乘法，得到关于 $f_{11}, \dots, f_{33}$ 的线性等式：
+      </p>
+      $$u_2 u_1 f_{11} + u_2 v_1 f_{12} + u_2 f_{13} + v_2 u_1 f_{21} + v_2 v_1 f_{22} + v_2 f_{23} + u_1 f_{31} + v_1 f_{32} + f_{33} = 0 \tag{6}$$
+      <p>
+        将 $\mathbf{F}$ 的 9 个未知数按行拉成一个 9 维列向量 $\mathbf{f} = (f_{11}, f_{12}, f_{13}, f_{21}, f_{22}, f_{23}, f_{31}, f_{32}, f_{33})^\top \in \mathbb{R}^9$，上式即可写成一条标准的齐次线性方程：
+      </p>
+      $$\underbrace{\begin{bmatrix} u_2 u_1 & u_2 v_1 & u_2 & v_2 u_1 & v_2 v_1 & v_2 & u_1 & v_1 & 1 \end{bmatrix}}_{\mathbf{a}_i^\top \in \mathbb{R}^{1 \times 9}} \mathbf{f} = 0 \tag{7}$$
+      <p>
+        将 $N$ 对匹配点对应的行向量 $\mathbf{a}_i^\top$ 竖向堆叠为 $N \times 9$ 的系数矩阵 $\mathbf{A}$，便得到关于 $\mathbf{f}$ 的齐次线性方程组：
+      </p>
+      $$\mathbf{A}\mathbf{f} = \mathbf{0} \tag{8}$$
+
+      <h3>3.2 八点法（8-Point Algorithm）的核心逻辑</h3>
+      <p>
+        方程组 (8) 中虽然有 9 个未知数，但齐次方程具有<strong>尺度等价性</strong>：若 $\mathbf{f}$ 是解，则对任意非零常数 $\lambda$，$\lambda \mathbf{f}$ 同样满足 $\mathbf{A}(\lambda \mathbf{f}) = \mathbf{0}$，且表示完全相同的几何约束。因此，$\mathbf{f}$ 只需在差一个非零常数倍的意义下确定。
+      </p>
+      <div class="env-block">
+        <span class="env-title">核心结论（八点法）.</span>
+        每对匹配点提供 1 条线性方程，只需 <strong>8 对独立匹配点</strong>（即 8 条独立线性方程），即可在差一个尺度的意义下唯一解出 9 个未知数，从而得到这组图像的基础矩阵 $\mathbf{F}$。当可用的正确匹配点超过 8 对（$N > 8$）时，方程组变为超定线性最小二乘问题，解出的 $\mathbf{F}$ 精度更高。
+      </div>
+
+      <h3>3.3 配合 RANSAC 应对误匹配并求取最终 $\mathbf{F}$</h3>
+      <p>
+        八点法成立的前提是参与求解的 8 对点<strong>全部为真匹配</strong>。然而，仅凭外观描述子得到的候选匹配集 $\mathcal{M}_{12}$ 中往往混杂着大量误匹配（Outliers，例如重复纹理或对称建筑导致的错配）。只要抽样中混入极少数误匹配，直接求解式 (8) 得到的 $\mathbf{F}$ 就会严重偏离真实几何关系。为此，几何校验引入 <strong>RANSAC（Random Sample Consensus）</strong> 框架，通过“反复随机采样 $\to$ 求解候选 $\mathbf{F}$ $\to$ 全量打分筛选”的机制稳健地找出最优 $\mathbf{F}$：
+      </p>
+      <ol>
+        <li>
+          <strong>随机采样生成候选模型：</strong>从候选匹配集 $\mathcal{M}_{12}$ 中随机抽取 8 对匹配点，利用八点法解出一个候选基础矩阵 $\mathbf{F}_k$。
+        </li>
+        <li>
+          <strong>全量检验与打分（内点投票）：</strong>用当前候选矩阵 $\mathbf{F}_k$ 去检验 $\mathcal{M}_{12}$ 中的<strong>全部</strong>匹配点，计算每对点到对应对极线的几何距离（如 Sampson 距离）。凡是误差小于预设阈值 $t$ 的点对均判定为支持 $\mathbf{F}_k$ 的<strong>内点（Inliers）</strong>并记 1 分，内点总数即为 $\mathbf{F}_k$ 的得分。若本轮抽到的 8 对点包含误匹配，算出的 $\mathbf{F}_k$ 往往得票极低；一旦抽到全为真匹配的样本，全图绝大多数真匹配都会落在对应对极线上，从而获得压倒性高分。
+        </li>
+        <li>
+          <strong>迭代选出最高分初值：</strong>按设定的迭代次数（或自适应停止准则）重复上述过程，保留内点数最高的候选矩阵 $\mathbf{F}^*$。
+        </li>
+        <li>
+          <strong>全内点精修（Refit）：</strong>由于随机采出的 8 对点本身存在像素级观测噪声，$\mathbf{F}^*$ 仅作为最可靠的初值。最后将 $\mathbf{F}^*$ 筛出的<strong>全部内点</strong>集中起来，重新代入超定八点法（最小二乘）求解，得到这两张图像最终高精度的基础矩阵 $\mathbf{F}$ 以及干净的内点匹配集 $\bar{\mathcal{M}}_{12}$。
+        </li>
+      </ol>
+
+      <div class="env-block env-remark">
+        <span class="env-title">Remark 1.2（几何校验的闭环）.</span>
+        至此，单模型（基础矩阵 $\mathbf{F}$）几何校验形成完整闭环：既求出了两视图之间的全局基础矩阵 $\mathbf{F}$，又完成了从粗糙匹配 $\mathcal{M}_{12}$ 到几何一致内点 $\bar{\mathcal{M}}_{12}$ 的筛选。若最终内点数 $N_F = |\bar{\mathcal{M}}_{12}|$ 低于最小阈值，则判定该图像对不存在有效几何重叠，直接予以剔除。
+      </div>
+    </section>
+
+    <footer class="paper-footer">
+      SfM Study Notes &middot; Chapter 1: Epipolar Geometry, Fundamental Matrix &amp; RANSAC Estimation
+    </footer>
+  </article>
+
+  <script>
+    // Reliable KaTeX auto-render initialization
+    function initMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false,
+          strict: 'ignore'
+        });
+      } else {
+        const warn = document.getElementById('katex-warn');
+        if (warn) warn.style.display = 'block';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', initMath);
+    window.addEventListener('load', function () {
+      if (typeof renderMathInElement === 'function' && !document.querySelector('.katex')) {
+        initMath();
+      }
+    });
+
+    // 3D Interactive Epipolar Geometry Canvas
+    const canvas = document.getElementById('canvas3d');
+    const ctx = canvas.getContext('2d');
+    const sliderZ = document.getElementById('sliderZ');
+    const valZ = document.getElementById('valZ');
+    const sliderV = document.getElementById('sliderV');
+    const valV = document.getElementById('valV');
+    const btnPlay = document.getElementById('btnPlay');
+    const liveCoords = document.getElementById('liveCoords');
+
+    let camYaw = -0.52;
+    let camPitch = 0.36;
+    let camDist = 10.6;
+    const target = [0, 0.4, 3.0];
+
+    let depthZ = 5.2;
+    const u1Val = 0.05;
+    let v1Val = 0.22;
+    let playing = true;
+    let animDir = 1;
+    let lastTime = performance.now();
+
+    const O1 = [-2.2, 0, 0];
+    const O2 = [2.2, 0, 0];
+    const th1 = 0.32;
+    const th2 = -0.32;
+    const fVis = 1.5;
+    const imgW = 1.05;
+    const imgH = 0.72;
+
+    const cam1 = {
+      O: O1,
+      f: [Math.sin(th1), 0, Math.cos(th1)],
+      r: [Math.cos(th1), 0, -Math.sin(th1)],
+      u: [0, 1, 0]
+    };
+    const cam2 = {
+      O: O2,
+      f: [Math.sin(th2), 0, Math.cos(th2)],
+      r: [Math.cos(th2), 0, -Math.sin(th2)],
+      u: [0, 1, 0]
+    };
+
+    const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+    const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+    const mul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+    const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+    const cross = (a, b) => [
+      a[1]*b[2] - a[2]*b[1],
+      a[2]*b[0] - a[0]*b[2],
+      a[0]*b[1] - a[1]*b[0]
+    ];
+    const normalize = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+
+    function imgPoint3D(cam, u, v) {
+      return add(add(add(cam.O, mul(cam.f, fVis)), mul(cam.r, u)), mul(cam.u, v));
+    }
+
+    function projectToCam(cam, P) {
+      const d = sub(P, cam.O);
+      const zc = dot(d, cam.f);
+      if (zc <= 0.05) return null;
+      const xc = dot(d, cam.r);
+      const yc = dot(d, cam.u);
+      const u = fVis * (xc / zc);
+      const v = fVis * (yc / zc);
+      return { u, v, pt3D: imgPoint3D(cam, u, v), inBounds: Math.abs(u) <= imgW && Math.abs(v) <= imgH };
+    }
+
+    function clipSegment2D(uA, vA, uB, vB) {
+      let t0 = 0, t1 = 1;
+      const du = uB - uA, dv = vB - vA;
+      const p = [-du, du, -dv, dv];
+      const q = [uA + imgW, imgW - uA, vA + imgH, imgH - vA];
+      for (let i = 0; i < 4; i++) {
+        if (Math.abs(p[i]) < 1e-9) {
+          if (q[i] < 0) return null;
+        } else {
+          const r = q[i] / p[i];
+          if (p[i] < 0) {
+            if (r > t1) return null;
+            if (r > t0) t0 = r;
+          } else {
+            if (r < t0) return null;
+            if (r < t1) t1 = r;
+          }
+        }
+      }
+      return [
+        [uA + t0 * du, vA + t0 * dv],
+        [uA + t1 * du, vA + t1 * dv]
+      ];
+    }
+
+    function getViewerBasis() {
+      const ex = target[0] + camDist * Math.cos(camPitch) * Math.sin(camYaw);
+      const ey = target[1] + camDist * Math.sin(camPitch);
+      const ez = target[2] - camDist * Math.cos(camPitch) * Math.cos(camYaw);
+      const eye = [ex, ey, ez];
+      const fwd = normalize(sub(target, eye));
+      const right = normalize(cross([0, 1, 0], fwd));
+      const up = cross(fwd, right);
+      return { eye, fwd, right, up };
+    }
+
+    function project3D(pt, basis, W, H) {
+      const d = sub(pt, basis.eye);
+      const z = dot(d, basis.fwd);
+      if (z < 0.2) return null;
+      const x = dot(d, basis.right);
+      const y = dot(d, basis.up);
+      const focal = Math.min(W, H) * 1.15;
+      return {
+        x: W * 0.5 + (x / z) * focal,
+        y: H * 0.52 - (y / z) * focal,
+        z
+      };
+    }
+
+    // Restrained academic print-friendly palette
+    const C = {
+      bg: '#ffffff',
+      grid: 'rgba(24,24,27,0.06)',
+      fg: '#18181b',
+      muted: '#52525b',
+      frustum: 'rgba(82,82,91,0.42)',
+      imgFill1: 'rgba(2,132,199,0.08)',
+      imgBorder1: '#0284c7',
+      imgFill2: 'rgba(217,119,6,0.08)',
+      imgBorder2: '#d97706',
+      planeFill: 'rgba(124,58,237,0.11)',
+      planeBorder: 'rgba(124,58,237,0.48)',
+      baseline: '#52525b',
+      ray1: '#0284c7',
+      ray2: '#dc2626',
+      epiline: '#d97706',
+      ghost: '#71717a',
+      pMain: '#dc2626'
+    };
+
+    function drawLine3D(a, b, basis, W, H, color, width = 1.5, dash = []) {
+      const pa = project3D(a, basis, W, H);
+      const pb = project3D(b, basis, W, H);
+      if (!pa || !pb) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPoly3D(pts, basis, W, H, fill, stroke, lineWidth = 1.2) {
+      const proj = pts.map(p => project3D(p, basis, W, H));
+      if (proj.some(p => !p)) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(proj[0].x, proj[0].y);
+      for (let i = 1; i < proj.length; i++) ctx.lineTo(proj[i].x, proj[i].y);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+      ctx.restore();
+    }
+
+    function drawPoint3D(pt, basis, W, H, radius, fill, stroke, label, labelDx = 8, labelDy = -6, labelColor) {
+      const p = project3D(pt, basis, W, H);
+      if (!p) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+      if (label) {
+        ctx.font = 'italic 600 13.5px "Times New Roman", "Songti SC", serif';
+        ctx.fillStyle = labelColor || fill;
+        ctx.fillText(label, p.x + labelDx, p.y + labelDy);
+      }
+      ctx.restore();
+    }
+
+    function drawCamera(cam, basis, W, H, label, fillColor, borderColor) {
+      const cTL = imgPoint3D(cam, -imgW, imgH);
+      const cTR = imgPoint3D(cam, imgW, imgH);
+      const cBR = imgPoint3D(cam, imgW, -imgH);
+      const cBL = imgPoint3D(cam, -imgW, -imgH);
+
+      [cTL, cTR, cBR, cBL].forEach(c => drawLine3D(cam.O, c, basis, W, H, C.frustum, 1, [3, 3]));
+      drawPoly3D([cTL, cTR, cBR, cBL], basis, W, H, fillColor, borderColor, 1.5);
+      drawPoint3D(cam.O, basis, W, H, 4.8, borderColor, '#ffffff', label, label === 'O₁' ? -22 : 9, 5, C.fg);
+    }
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const basis = getViewerBasis();
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const yG = -1.1;
+      for (let x = -5; x <= 5; x += 1) drawLine3D([x, yG, -1], [x, yG, 9], basis, W, H, C.grid, 1);
+      for (let z = -1; z <= 9; z += 1) drawLine3D([-5, yG, z], [5, yG, z], basis, W, H, C.grid, 1);
+
+      const p1_3D = imgPoint3D(cam1, u1Val, v1Val);
+      const dir1 = normalize(sub(p1_3D, O1));
+      const P_near = add(O1, mul(dir1, 3.0));
+      const P_cur  = add(O1, mul(dir1, depthZ));
+      const P_far  = add(O1, mul(dir1, 8.8));
+      const P_end  = add(O1, mul(dir1, 9.8));
+
+      const planeFar2 = add(O2, sub(P_end, O1));
+      drawPoly3D([O1, O2, planeFar2, P_end], basis, W, H, C.planeFill, C.planeBorder, 1.1);
+
+      drawLine3D(O1, O2, basis, W, H, C.baseline, 1.6, [5, 4]);
+      const pMid = project3D(mul(add(O1, O2), 0.5), basis, W, H);
+      if (pMid) {
+        ctx.font = '12px "Songti SC", "Times New Roman", serif';
+        ctx.fillStyle = C.muted;
+        ctx.fillText('基线', pMid.x - 12, pMid.y + 15);
+      }
+
+      drawCamera(cam1, basis, W, H, 'O₁', C.imgFill1, C.imgBorder1);
+      drawCamera(cam2, basis, W, H, 'O₂', C.imgFill2, C.imgBorder2);
+
+      const projA = projectToCam(cam2, add(O1, mul(dir1, 1.2)));
+      const projB = projectToCam(cam2, add(O1, mul(dir1, 40.0)));
+      if (projA && projB) {
+        const clipped = clipSegment2D(projA.u, projA.v, projB.u, projB.v);
+        if (clipped) {
+          const eStart = imgPoint3D(cam2, clipped[0][0], clipped[0][1]);
+          const eEnd   = imgPoint3D(cam2, clipped[1][0], clipped[1][1]);
+          drawLine3D(eStart, eEnd, basis, W, H, C.epiline, 2.8);
+          const pl2 = project3D(eEnd, basis, W, H);
+          if (pl2) {
+            ctx.font = 'italic 700 13.5px "Times New Roman", serif';
+            ctx.fillStyle = C.epiline;
+            ctx.fillText('l₂', pl2.x + 5, pl2.y - 3);
+          }
+        }
+      }
+
+      drawLine3D(O1, P_end, basis, W, H, C.ray1, 2.1);
+
+      [{ pt: P_near, lbl: "P'" }, { pt: P_far, lbl: "P''" }].forEach(g => {
+        drawLine3D(O2, g.pt, basis, W, H, C.ghost, 1.0, [3, 3]);
+        drawPoint3D(g.pt, basis, W, H, 3.6, C.ghost, '#ffffff', g.lbl, 7, -6, C.muted);
+        const pr = projectToCam(cam2, g.pt);
+        if (pr && pr.inBounds) {
+          drawPoint3D(pr.pt3D, basis, W, H, 3.0, C.epiline, '#ffffff', '', 0, 0);
+        }
+      });
+
+      drawLine3D(O2, P_cur, basis, W, H, C.ray2, 1.9);
+      drawPoint3D(p1_3D, basis, W, H, 5.0, C.ray1, '#ffffff', 'p₁', -20, -6, C.ray1);
+      drawPoint3D(P_cur, basis, W, H, 5.8, C.pMain, '#ffffff', 'P', 9, -7, C.pMain);
+
+      const projCur = projectToCam(cam2, P_cur);
+      if (projCur && projCur.inBounds) {
+        drawPoint3D(projCur.pt3D, basis, W, H, 5.0, C.pMain, '#ffffff', 'p₂', 8, 14, C.pMain);
+        const su = (projCur.u >= 0 ? '+' : '') + projCur.u.toFixed(2);
+        const sv = (projCur.v >= 0 ? '+' : '') + projCur.v.toFixed(2);
+        liveCoords.textContent = `p₂ = (${su}, ${sv}) ∈ l₂`;
+      } else {
+        liveCoords.textContent = `p₂ 超出像平面 2 边界（仍在延长线 l₂ 上）`;
+      }
+
+      const lbl1 = project3D(imgPoint3D(cam1, -imgW, imgH + 0.14), basis, W, H);
+      if (lbl1) {
+        ctx.font = '600 12.5px "Songti SC", "Times New Roman", serif';
+        ctx.fillStyle = C.imgBorder1;
+        ctx.fillText('图 1 像平面', lbl1.x, lbl1.y);
+      }
+      const lbl2 = project3D(imgPoint3D(cam2, -imgW * 0.4, imgH + 0.14), basis, W, H);
+      if (lbl2) {
+        ctx.font = '600 12.5px "Songti SC", "Times New Roman", serif';
+        ctx.fillStyle = C.imgBorder2;
+        ctx.fillText('图 2 像平面', lbl2.x, lbl2.y);
+      }
+    }
+
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', e => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      camYaw += (e.clientX - lastX) * 0.008;
+      camPitch = Math.max(-1.1, Math.min(1.45, camPitch + (e.clientY - lastY) * 0.008));
+      lastX = e.clientX; lastY = e.clientY;
+      draw();
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      camDist = Math.max(5.5, Math.min(18, camDist + e.deltaY * 0.01));
+      draw();
+    }, { passive: false });
+
+    sliderZ.addEventListener('input', () => {
+      playing = false;
+      btnPlay.textContent = '播放扫描';
+      btnPlay.classList.remove('active');
+      depthZ = parseFloat(sliderZ.value);
+      valZ.textContent = depthZ.toFixed(1);
+      draw();
+    });
+    sliderV.addEventListener('input', () => {
+      v1Val = parseFloat(sliderV.value);
+      valV.textContent = (v1Val >= 0 ? '+' : '') + v1Val.toFixed(2);
+      draw();
+    });
+    btnPlay.addEventListener('click', () => {
+      playing = !playing;
+      btnPlay.textContent = playing ? '暂停扫描' : '播放扫描';
+      btnPlay.classList.toggle('active', playing);
+    });
+
+    document.querySelectorAll('.view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.view;
+        if (v === 'iso')  { camYaw = -0.52; camPitch = 0.36; camDist = 10.6; }
+        if (v === 'top')  { camYaw = 0.0;   camPitch = 1.38; camDist = 11.4; }
+        if (v === 'cam2') { camYaw = 0.58;  camPitch = 0.22; camDist = 8.4;  }
+        draw();
+      });
+    });
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (playing) {
+        depthZ += animDir * dt * 1.9;
+        if (depthZ >= 9.2) { depthZ = 9.2; animDir = -1; }
+        if (depthZ <= 2.9) { depthZ = 2.9; animDir = 1; }
+        sliderZ.value = depthZ.toFixed(2);
+        valZ.textContent = depthZ.toFixed(1);
+        draw();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', draw);
+    draw();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第 3 章：双视图重建、本质矩阵 E 与单应矩阵 H</title>
+
+  <!-- KaTeX for LaTeX mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-desk: #f3f3f0;
+      --bg-paper: #ffffff;
+      --ink-main: #18181b;
+      --ink-secondary: #3f3f46;
+      --ink-muted: #63636b;
+      --rule-strong: #18181b;
+      --rule-light: #d4d4d8;
+      --accent: #1e3a5f;
+      --box-bg: #fafaf9;
+      --font-serif: "Crimson Pro", "STIX Two Text", "Times New Roman", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 36px 20px 64px;
+      background-color: var(--bg-desk);
+      color: var(--ink-main);
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Main Academic Paper Sheet */
+    .paper {
+      max-width: 840px;
+      margin: 0 auto;
+      background: var(--bg-paper);
+      padding: 60px 70px 72px;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06), 0 0 1px rgba(0, 0, 0, 0.12);
+      border-radius: 2px;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px 8px 36px; }
+      .paper { padding: 32px 22px 44px; }
+    }
+
+    /* Paper Title Header */
+    header.paper-header {
+      text-align: center;
+      margin-bottom: 34px;
+      padding-bottom: 20px;
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    header.paper-header h1 {
+      font-size: 1.72rem;
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 0 0 10px 0;
+      color: var(--ink-main);
+      letter-spacing: 0.01em;
+    }
+
+    header.paper-header .paper-subtitle {
+      font-size: 0.98rem;
+      color: var(--ink-secondary);
+      margin: 0 0 6px 0;
+    }
+
+    header.paper-header .paper-meta {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      font-style: italic;
+      margin: 0;
+    }
+
+    /* Headings */
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 36px 0 14px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--rule-light);
+      color: var(--ink-main);
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 24px 0 8px 0;
+      color: var(--ink-main);
+    }
+
+    p {
+      margin: 0 0 12px 0;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    ol, ul {
+      margin: 8px 0 16px 0;
+      padding-left: 1.65em;
+    }
+
+    li {
+      margin-bottom: 8px;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    /* Academic Table (Booktabs Style) */
+    table.paper-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 20px;
+      font-size: 0.93rem;
+      line-height: 1.65;
+    }
+
+    table.paper-table thead tr {
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    table.paper-table tbody {
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    table.paper-table th,
+    table.paper-table td {
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.paper-table th {
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    /* LaTeX-style Environment Blocks */
+    .env-block {
+      margin: 18px 0;
+      padding: 13px 18px;
+      background: var(--box-bg);
+      border-left: 3px solid var(--accent);
+    }
+
+    .env-block.env-remark {
+      border-left-color: #9ca3af;
+      background: #fcfcfb;
+      color: var(--ink-secondary);
+    }
+
+    .env-title {
+      font-weight: 700;
+      color: var(--ink-main);
+      margin-right: 6px;
+    }
+
+    .env-block p:last-child { margin-bottom: 0; }
+
+    /* KaTeX Display Equation Polish */
+    .katex-display {
+      margin: 14px 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+
+    .katex { font-size: 1.03em; }
+
+    #katex-warn {
+      display: none;
+      margin: 0 0 20px 0;
+      padding: 10px 14px;
+      border: 1px solid #d97706;
+      background: #fffbeb;
+      color: #92400e;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+    }
+
+    /* Academic Figure Frame */
+    figure.paper-figure {
+      margin: 22px 0 26px;
+      padding: 0;
+    }
+
+    .fig-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 8px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-bottom: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .fig-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fig-btn {
+      padding: 4px 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .fig-btn:hover {
+      border-color: var(--ink-main);
+      background: #f8fafc;
+    }
+    .fig-btn.active {
+      background: var(--ink-main);
+      color: #ffffff;
+      border-color: var(--ink-main);
+    }
+
+    .fig-slider {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .fig-slider input[type="range"] {
+      width: 90px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-main);
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border: 1px solid var(--rule-light);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .fig-status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-top: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      text-align: justify;
+    }
+
+    footer.paper-footer {
+      margin-top: 44px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-light);
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <article class="paper">
+    <header class="paper-header">
+      <h1>第 3 章：双视图重建、本质矩阵 $\mathbf{E}$ 与单应矩阵 $\mathbf{H}$</h1>
+      <p class="paper-subtitle">Structure-from-Motion 学习笔记 &middot; 从双目还原三维坐标到多模型几何校验</p>
+      <p class="paper-meta">Reference: J. L. Sch&ouml;nberger &amp; J.-M. Frahm, &ldquo;Structure-from-Motion Revisited,&rdquo; CVPR 2016 (Sec. 2.1 &amp; 4.1)</p>
+    </header>
+
+    <div id="katex-warn">
+      提示：未能从 CDN 加载 KaTeX 公式渲染脚本，当前显示为原始 LaTeX 源码。请确认网络连接正常后刷新页面。
+    </div>
+
+    <!-- Chapter 3 Notation Table -->
+    <section>
+      <h2>0. 本章使用符号说明（沿用第 1 章总表口径）</h2>
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th style="width: 26%;">符号</th>
+            <th style="width: 18%;">维度 / 类型</th>
+            <th style="width: 56%;">本章物理与数学含义</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>$\mathbf{X}_w,\; \mathbf{X}_1, \mathbf{X}_2$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>世界坐标及两台相机局部坐标（本章取 $\mathbf{X}_w \equiv \mathbf{X}_1$；深度 $Z_1, Z_2 > 0$）</td>
+          </tr>
+          <tr>
+            <td>$O_1, O_2,\; \mathbf{K}_1, \mathbf{K}_2$</td>
+            <td>光心 / $\mathbb{R}^{3\times 3}$</td>
+            <td>相机 1、相机 2 的光心与各自内参矩阵</td>
+          </tr>
+          <tr>
+            <td>$\tilde{\mathbf{x}}_1, \tilde{\mathbf{x}}_2$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>两视图中的<strong>像素齐次坐标</strong> $(u_i, v_i, 1)^\top$</td>
+          </tr>
+          <tr>
+            <td>$\hat{\mathbf{x}}_1, \hat{\mathbf{x}}_2$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>三维<strong>归一化齐次坐标</strong>，满足 $\hat{\mathbf{x}}_i = \mathbf{K}_i^{-1}\tilde{\mathbf{x}}_i = \frac{1}{Z_i}\mathbf{X}_i$</td>
+          </tr>
+          <tr>
+            <td>$(\mathbf{R}, \mathbf{t}),\; [\mathbf{t}]_\times$</td>
+            <td>$SO(3),\, \mathbb{R}^3,\, \mathbb{R}^{3\times 3}$</td>
+            <td>相机 1 $\to$ 相机 2 相对外参（$\mathbf{X}_2 = \mathbf{R}\mathbf{X}_1 + \mathbf{t}$）及 $\mathbf{t}$ 的反对称矩阵</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{E},\; \mathbf{F},\; \mathbf{H}$</td>
+            <td>$\mathbb{R}^{3\times 3}$</td>
+            <td><strong>本质矩阵</strong>（$[\mathbf{t}]_\times\mathbf{R}$）、<strong>基础矩阵</strong>、<strong>单应矩阵</strong>（$\mathbf{H}_{\text{rot}}, \mathbf{H}_{\text{plane}}$）</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{n},\; d$</td>
+            <td>$\mathbb{R}^3,\; \mathbb{R}$</td>
+            <td>场景平面方程 $\mathbf{n}^\top\mathbf{X}_1 + d = 0$ 中的单位法向量与光心 $O_1$ 到平面有向距离</td>
+          </tr>
+          <tr>
+            <td>$\alpha,\; \alpha_m,\; N_F, N_E, N_H$</td>
+            <td>角度 / 计数</td>
+            <td>两视线三角化夹角、中位三角化角及各模型对应的内点数量</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 1 -->
+    <section>
+      <h2>1. 两台相机如何还原三维世界坐标？（承接第 2 章）</h2>
+      <p>
+        第 2 章式 (7) 证明了一个根本结论：仅凭相机 1 的照片像素 $\tilde{\mathbf{x}}_1$ 与内参 $\mathbf{K}_1$，无法确定唯一的空间点，只能反投影出一条带有未知深度 $Z_1$ 的三维射线：
+      </p>
+      $$\mathbf{X}_1 = Z_1\,\mathbf{K}_1^{-1}\tilde{\mathbf{x}}_1 = Z_1\,\hat{\mathbf{x}}_1 \tag{1}$$
+      <p>
+        现在引入<strong>第二台相机</strong>（已知内参 $\mathbf{K}_2$），它在不同视角下观测到同一个空间点 $P$ 的匹配像素 $\tilde{\mathbf{x}}_2$，同理给出相机 2 坐标系下的一条三维射线：
+      </p>
+      $$\mathbf{X}_2 = Z_2\,\mathbf{K}_2^{-1}\tilde{\mathbf{x}}_2 = Z_2\,\hat{\mathbf{x}}_2 \tag{2}$$
+
+      <h3>1.1 建立双视图桥梁方程</h3>
+      <p>
+        按照第 2 章 2.1 节的 SfM 约定，我们直接将<strong>相机 1 坐标系规定为世界坐标系</strong>（即 $\mathbf{X}_w \equiv \mathbf{X}_1$）。设相机 1 到相机 2 的相对刚体变换（旋转 $\mathbf{R} \in SO(3)$、平移 $\mathbf{t} \in \mathbb{R}^3$）为 $\mathbf{X}_2 = \mathbf{R}\mathbf{X}_1 + \mathbf{t}$。将式 (1) 与式 (2) 代入，便得到双视图重建最核心的<strong>桥梁方程</strong>：
+      </p>
+      $$Z_2\,\hat{\mathbf{x}}_2 = Z_1\,\mathbf{R}\hat{\mathbf{x}}_1 + \mathbf{t} \tag{3}$$
+
+      <h3>1.2 “鸡生蛋”卡点与破局思路</h3>
+      <ul>
+        <li>
+          <strong>若相对位姿 $(\mathbf{R}, \mathbf{t})$ 已知：</strong>式 (3) 是一个包含 3 个标量方程、却只有 2 个未知数 $(Z_1, Z_2)$ 的线性方程组，可直接唯一解出深度 $Z_1, Z_2$，代回 $\mathbf{X}_w = Z_1\,\hat{\mathbf{x}}_1$ 即可还原真实三维坐标（即两视图三角化）。
+        </li>
+        <li>
+          <strong>现实困境：</strong>面对两张刚拍好的无序照片，虽然内参 $\mathbf{K}_1, \mathbf{K}_2$ 已知（因而归一化射线 $\hat{\mathbf{x}}_1, \hat{\mathbf{x}}_2$ 已知），但<strong>相对位姿 $(\mathbf{R}, \mathbf{t})$ 与每个点的深度 $(Z_1, Z_2)$ 同时未知</strong>。
+        </li>
+      </ul>
+      <div class="env-block">
+        <span class="env-title">破局思路（本质矩阵 $\mathbf{E}$ 的动机）.</span>
+        能不能先从桥梁方程 (3) 中把每个点各不相同的未知深度 $Z_1, Z_2$ <strong>彻底消去</strong>，留下一个仅由已知量 $(\hat{\mathbf{x}}_1, \hat{\mathbf{x}}_2)$ 和全局未知位姿 $(\mathbf{R}, \mathbf{t})$ 组成的方程？只要先求出 $(\mathbf{R}, \mathbf{t})$，再代回式 (3)，三维世界坐标 $\mathbf{X}_w$ 就迎刃而解了。
+      </div>
+    </section>
+
+    <!-- Section 2 -->
+    <section>
+      <h2>2. 本质矩阵 $\mathbf{E}$ 的完整推导</h2>
+      <p>
+        从几何大局看，式 (3) 表明向量 $Z_2\hat{\mathbf{x}}_2$ 等于向量 $Z_1\mathbf{R}\hat{\mathbf{x}}_1$ 与 $\mathbf{t}$ 首尾相加，三者构成封闭三角形，因而<strong>必然共面</strong>（同在对极平面内）。乘以正数 $Z_1, Z_2$ 只改变射线长度，不改变它们所在的平面。下面分三步用向量运算写出这一共面条件，并彻底消去 $Z_1, Z_2$。
+      </p>
+
+      <h3>2.1 第 1 步：两边同时左叉乘 $\mathbf{t}$（消去独立的加法项 $+\mathbf{t}$）</h3>
+      <p>
+        利用三维向量叉乘的分配律、标量因子可提取性，以及自身叉乘为零向量（$\mathbf{t} \times \mathbf{t} = \mathbf{0}$），对式 (3) 两边同时从左侧叉乘 $\mathbf{t}$：
+      </p>
+      $$\mathbf{t} \times \left(Z_2\,\hat{\mathbf{x}}_2\right) = \mathbf{t} \times \left(Z_1\,\mathbf{R}\hat{\mathbf{x}}_1 + \mathbf{t}\right)$$
+      $$Z_2\,(\mathbf{t} \times \hat{\mathbf{x}}_2) = Z_1\,(\mathbf{t} \times \mathbf{R}\hat{\mathbf{x}}_1) + \underbrace{\mathbf{t} \times \mathbf{t}}_{\mathbf{0}}$$
+      $$Z_2\,(\mathbf{t} \times \hat{\mathbf{x}}_2) = Z_1\,(\mathbf{t} \times \mathbf{R}\hat{\mathbf{x}}_1) \tag{4}$$
+
+      <h3>2.2 第 2 步：两边同时左点乘 $\hat{\mathbf{x}}_2^\top$（左边归零，同时消去 $Z_2$）</h3>
+      <p>
+        根据叉乘的几何定义，向量 $\mathbf{t} \times \hat{\mathbf{x}}_2$ 同时垂直于 $\mathbf{t}$ 与 $\hat{\mathbf{x}}_2$，故其与 $\hat{\mathbf{x}}_2$ 的内积恒为零：$\hat{\mathbf{x}}_2^\top (\mathbf{t} \times \hat{\mathbf{x}}_2) = 0$。对式 (4) 两边同时左乘行向量 $\hat{\mathbf{x}}_2^\top$：
+      </p>
+      $$Z_2 \underbrace{\left[\hat{\mathbf{x}}_2^\top (\mathbf{t} \times \hat{\mathbf{x}}_2)\right]}_{=\,0} = Z_1\,\hat{\mathbf{x}}_2^\top (\mathbf{t} \times \mathbf{R}\hat{\mathbf{x}}_1) \quad \Longrightarrow \quad 0 = Z_1\,\hat{\mathbf{x}}_2^\top (\mathbf{t} \times \mathbf{R}\hat{\mathbf{x}}_1) \tag{5}$$
+
+      <h3>2.3 第 3 步：约去正深度 $Z_1$，将叉乘改写为反对称矩阵 $[\mathbf{t}]_\times$</h3>
+      <p>
+        <strong>（a）约去 $Z_1$：</strong>由于空间点必在相机 1 前方（正深度约束 $Z_1 > 0$），式 (5) 两边直接除以 $Z_1$ 得 $\hat{\mathbf{x}}_2^\top (\mathbf{t} \times \mathbf{R}\hat{\mathbf{x}}_1) = 0$。
+      </p>
+      <p>
+        <strong>（b）叉乘写成矩阵乘法：</strong>设 $\mathbf{t} = (t_x, t_y, t_z)^\top$，临时记列向量 $\mathbf{v} = \mathbf{R}\hat{\mathbf{x}}_1 = (v_x, v_y, v_z)^\top$。按三阶行列式展开叉乘 $\mathbf{t} \times \mathbf{v}$，并将每一行按 $v_x, v_y, v_z$ 对齐：
+      </p>
+      $$\mathbf{t} \times \mathbf{v} = \begin{vmatrix} \mathbf{i} & \mathbf{j} & \mathbf{k} \\ t_x & t_y & t_z \\ v_x & v_y & v_z \end{vmatrix} = \begin{bmatrix} t_y v_z - t_z v_y \\ t_z v_x - t_x v_z \\ t_x v_y - t_y v_x \end{bmatrix} = \underbrace{\begin{bmatrix} 0 & -t_z & t_y \\ t_z & 0 & -t_x \\ -t_y & t_x & 0 \end{bmatrix}}_{[\mathbf{t}]_\times} \begin{bmatrix} v_x \\ v_y \\ v_z \end{bmatrix} = [\mathbf{t}]_\times \mathbf{v} \tag{6}$$
+      <p>
+        其中 $[\mathbf{t}]_\times$ 主对角线全零且满足 $[\mathbf{t}]_\times^\top = -[\mathbf{t}]_\times$，称为<strong>反对称矩阵（Skew-Symmetric Matrix）</strong>。
+      </p>
+      <p>
+        <strong>（c）合并得到本质矩阵 $\mathbf{E}$：</strong>将 $\mathbf{t} \times (\mathbf{R}\hat{\mathbf{x}}_1) = [\mathbf{t}]_\times \mathbf{R}\hat{\mathbf{x}}_1$ 代回，利用矩阵乘法结合律，把中间仅与相机外参 $(\mathbf{R}, \mathbf{t})$ 有关的 $3 \times 3$ 矩阵定义为<strong>本质矩阵（Essential Matrix）</strong> $\mathbf{E}$：
+      </p>
+      $$\hat{\mathbf{x}}_2^\top \underbrace{\left([\mathbf{t}]_\times \mathbf{R}\right)}_{\mathbf{E}} \hat{\mathbf{x}}_1 = 0 \quad \Longrightarrow \quad \hat{\mathbf{x}}_2^\top \mathbf{E}\,\hat{\mathbf{x}}_1 = 0, \qquad \mathbf{E} \triangleq [\mathbf{t}]_\times \mathbf{R} \tag{7}$$
+
+      <h3>2.4 $\mathbf{E}$ 与第 1 章 $\mathbf{F}$ 的关系，以及如何还原世界坐标</h3>
+      <p>
+        将 $\hat{\mathbf{x}}_1 = \mathbf{K}_1^{-1}\tilde{\mathbf{x}}_1$ 与 $\hat{\mathbf{x}}_2 = \mathbf{K}_2^{-1}\tilde{\mathbf{x}}_2$ 代回式 (7)，立刻与第 1 章的基础矩阵 $\mathbf{F}$ 精确对接：
+      </p>
+      $$\tilde{\mathbf{x}}_2^\top \underbrace{\mathbf{K}_2^{-\top} \mathbf{E}\,\mathbf{K}_1^{-1}}_{\mathbf{F}} \tilde{\mathbf{x}}_1 = 0 \quad \Longleftrightarrow \quad \mathbf{E} = \mathbf{K}_2^\top \mathbf{F}\,\mathbf{K}_1 \tag{8}$$
+      <ul>
+        <li>
+          <strong>自由度对比：</strong>$\mathbf{F}$ 作用在像素坐标上，混入了未知内参，有 <strong>7 个自由度</strong>；$\mathbf{E}$ 剥离了内参，仅含纯外参（$\mathbf{R}$ 占 3、$\mathbf{t}$ 占 3、尺度等价减 1），只有 <strong>5 个自由度</strong>，因此在 RANSAC 中只需 <strong>5 对点</strong>（Nist&eacute;r 5 点法）即可求解。
+        </li>
+        <li>
+          <strong>还原 $(\mathbf{R}, \mathbf{t})$ 与 $\mathbf{X}_w$：</strong>求出 $\mathbf{E}$ 后，对其进行奇异值分解（SVD）可得到 4 组候选 $(\mathbf{R}, \mathbf{t})$；利用第 2 章的正深度约束（Cheirality：$Z_1 > 0$ 且 $Z_2 > 0$）筛选出唯一正确解，再代回桥梁方程 (3) 解出 $(Z_1, Z_2)$ 与世界坐标 $\mathbf{X}_w = Z_1\hat{\mathbf{x}}_1$。
+        </li>
+      </ul>
+
+      <div class="env-block env-remark">
+        <span class="env-title">Remark 3.1（双目纯视觉的尺度模糊性）.</span>
+        由于对极约束 $\hat{\mathbf{x}}_2^\top ([\mathbf{t}]_\times \mathbf{R})\hat{\mathbf{x}}_1 = 0$ 对 $\mathbf{t}$ 乘以任意非零常数 $\lambda$ 依然成立，从 $\mathbf{E}$ 分解出的平移向量 $\mathbf{t}$ 只能确定<strong>方向</strong>（通常归一化为单位向量 $\|\mathbf{t}\|_2 = 1$），无法确定绝对物理长度（例如是移动了 $0.5\,\text{m}$ 还是 $5\,\text{m}$）。因此，纯视觉 SfM 重建出的三维模型与真实世界相差一个全局统一的比例因子。
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section>
+      <h2>3. $\mathbf{E}$ 何时失效？—— 退化场景与单应矩阵 $\mathbf{H}$</h2>
+      <p>
+        观察本质矩阵定义 $\mathbf{E} = [\mathbf{t}]_\times \mathbf{R}$，在两种常见拍摄构型下，对极几何会发生<strong>退化（Degeneracy）</strong>，此时必须改用<strong>单应矩阵（Homography）</strong> $\mathbf{H}$ 来描述两张图像之间的几何关系。
+      </p>
+
+      <h3>3.1 退化场景 A：相机原地纯旋转（$\mathbf{t} = \mathbf{0}$，全景拍摄）</h3>
+      <p>
+        若相机仅在原地转动镜头而无平移，则 $\mathbf{t} = \mathbf{0} \implies [\mathbf{t}]_\times = \mathbf{0} \implies \mathbf{E} = \mathbf{0}$，对极约束退化为恒等式 $0 = 0$，彻底失效。此时回到桥梁方程 (3) 令 $\mathbf{t} = \mathbf{0}$：
+      </p>
+      $$Z_2\,\hat{\mathbf{x}}_2 = Z_1\,\mathbf{R}\hat{\mathbf{x}}_1 \quad \Longrightarrow \quad Z_2\,\mathbf{K}_2^{-1}\tilde{\mathbf{x}}_2 = Z_1\,\mathbf{R}\mathbf{K}_1^{-1}\tilde{\mathbf{x}}_1$$
+      <p>
+        两边左乘 $\mathbf{K}_2$，记 $\sim$ 表示齐次坐标下相差非零常数倍（$Z_1 / Z_2$），得到纯旋转单应矩阵 $\mathbf{H}_{\text{rot}}$：
+      </p>
+      $$\tilde{\mathbf{x}}_2 \sim \underbrace{\mathbf{K}_2 \mathbf{R} \mathbf{K}_1^{-1}}_{\mathbf{H}_{\text{rot}}} \tilde{\mathbf{x}}_1 \tag{9}$$
+
+      <h3>3.2 退化场景 B：移动相机拍摄纯平面场景</h3>
+      <p>
+        即使相机存在平移（$\mathbf{t} \neq \mathbf{0}$），如果所拍三维点全部落在同一张平面上（例如建筑立面或地面），对极约束也会出现解不唯一的退化。设该平面在相机 1（世界）坐标系下的方程为
+      </p>
+      $$\mathbf{n}^\top \mathbf{X}_1 + d = 0 \quad \Longrightarrow \quad -\frac{\mathbf{n}^\top \mathbf{X}_1}{d} = 1, \tag{10}$$
+      <p>
+        其中 $\mathbf{n}$ 为平面单位法向量，$d$ 为光心 $O_1$ 到平面的有向距离。将式 (10) 代入刚体变换 $\mathbf{X}_2 = \mathbf{R}\mathbf{X}_1 + \mathbf{t} \cdot 1$：
+      </p>
+      $$\mathbf{X}_2 = \mathbf{R}\mathbf{X}_1 - \frac{\mathbf{t}\mathbf{n}^\top}{d}\mathbf{X}_1 = \left(\mathbf{R} - \frac{\mathbf{t}\mathbf{n}^\top}{d}\right)\mathbf{X}_1$$
+      <p>
+        再代入 $\mathbf{X}_1 = Z_1\mathbf{K}_1^{-1}\tilde{\mathbf{x}}_1$ 与 $\mathbf{X}_2 = Z_2\mathbf{K}_2^{-1}\tilde{\mathbf{x}}_2$，整理得到平面场景单应矩阵 $\mathbf{H}_{\text{plane}}$：
+      </p>
+      $$\tilde{\mathbf{x}}_2 \sim \underbrace{\mathbf{K}_2 \left(\mathbf{R} - \frac{\mathbf{t}\mathbf{n}^\top}{d}\right) \mathbf{K}_1^{-1}}_{\mathbf{H}_{\text{plane}}} \tilde{\mathbf{x}}_1 \tag{11}$$
+
+      <!-- Interactive Comparison Figure -->
+      <figure class="paper-figure">
+        <div class="fig-toolbar">
+          <div class="fig-group">
+            <button data-mode="general" class="fig-btn mode-btn active">① 一般 3D 场景（general）</button>
+            <button data-mode="panoramic" class="fig-btn mode-btn">② 原地纯旋转（panoramic）</button>
+            <button data-mode="planar" class="fig-btn mode-btn">③ 移动拍平面（planar）</button>
+          </div>
+          <label class="fig-slider">
+            <span>转动视角</span>
+            <input id="sliderRot" type="range" min="-0.35" max="0.35" step="0.01" value="0.18" />
+          </label>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="canvasEH"></canvas>
+        </div>
+
+        <div class="fig-status">
+          <span id="ehSummary"></span>
+          <span id="ehTag" class="mono"></span>
+        </div>
+
+        <figcaption>
+          <strong>Figure 1.</strong> 三种拍摄构型下相机几何（左：俯视剖面）与约束模型（右：图 2 像平面）的对比示意。一般三维场景因存在深度起伏与基线平移，必须使用对极几何（$\mathbf{F}/\mathbf{E}$）；纯旋转（$\mathbf{t}=\mathbf{0}$，视差角 $\alpha=0^\circ$）与平面场景均满足单应变换 $\mathbf{H}$，但前者无法进行三角化重建。
+        </figcaption>
+      </figure>
+
+      <h3>3.3 $\mathbf{F}$、$\mathbf{E}$、$\mathbf{H}$ 核心特性对照</h3>
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th style="width: 17%;">几何模型</th>
+            <th style="width: 26%;">适用拍摄构型</th>
+            <th style="width: 24%;">几何约束形式</th>
+            <th style="width: 15%;">自由度 / 点数</th>
+            <th style="width: 18%;">能否直接三角化</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>基础矩阵 $\mathbf{F}$</strong></td>
+            <td>未标定相机 + 一般 3D 场景</td>
+            <td>点到线（$\tilde{\mathbf{x}}_2^\top \mathbf{F}\tilde{\mathbf{x}}_1 = 0$）</td>
+            <td>7 / 7~8 点</td>
+            <td>需内参转 $\mathbf{E}$</td>
+          </tr>
+          <tr>
+            <td><strong>本质矩阵 $\mathbf{E}$</strong></td>
+            <td>已标定相机 + 一般 3D 场景</td>
+            <td>点到线（$\hat{\mathbf{x}}_2^\top \mathbf{E}\hat{\mathbf{x}}_1 = 0$）</td>
+            <td>5 / 5 点</td>
+            <td>是（SVD 分解）</td>
+          </tr>
+          <tr>
+            <td><strong>单应矩阵 $\mathbf{H}$</strong></td>
+            <td>纯旋转（$\mathbf{t}=\mathbf{0}$）或纯平面</td>
+            <td>点到点（$\tilde{\mathbf{x}}_2 \sim \mathbf{H}\tilde{\mathbf{x}}_1$）</td>
+            <td>8 / 4 点</td>
+            <td>纯旋转不可；平面可</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="env-block">
+        <span class="env-title">Remark 3.2（与 COLMAP 论文 Sec. 4.1 多模型校验的衔接）.</span>
+        正是因为纯旋转和平面场景都能被 $\mathbf{H}$ 完美解释（内点比值 $N_H / N_F$ 很高），COLMAP 在几何校验阶段会同时估计 $\mathbf{F}$、$\mathbf{H}$ 与 $\mathbf{E}$：先用 $N_H / N_F < \epsilon_{HF}$ 判断是否属于一般三维场景（<code>general</code>）；当相机已标定时，再分解 $\mathbf{E}$ 计算内点的<strong>中位三角化角 $\alpha_m$</strong>——若 $\alpha_m$ 极小（无基线平移），则标记为 <code>panoramic</code> 并在后续初始化与三角化中坚决跳过，否则标记为 <code>planar</code>。
+      </div>
+    </section>
+
+    <footer class="paper-footer">
+      SfM Study Notes &middot; Chapter 3: Two-View Reconstruction, Essential Matrix &amp; Homography
+    </footer>
+  </article>
+
+  <script>
+    // Reliable KaTeX auto-render initialization
+    function initMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false,
+          strict: 'ignore'
+        });
+      } else {
+        const warn = document.getElementById('katex-warn');
+        if (warn) warn.style.display = 'block';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', initMath);
+    window.addEventListener('load', function () {
+      if (typeof renderMathInElement === 'function' && !document.querySelector('.katex')) {
+        initMath();
+      }
+    });
+
+    // Interactive Comparison Canvas: General vs Panoramic vs Planar
+    const canvas = document.getElementById('canvasEH');
+    const ctx = canvas.getContext('2d');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const sliderRot = document.getElementById('sliderRot');
+    const ehSummary = document.getElementById('ehSummary');
+    const ehTag = document.getElementById('ehTag');
+
+    let mode = 'general';
+    let yawOffset = 0.18;
+
+    const scenes = {
+      general: [
+        { x: -1.4, z: 3.4, lbl: 'P₁' },
+        { x: -0.3, z: 5.5, lbl: 'P₂' },
+        { x:  0.8, z: 4.1, lbl: 'P₃' },
+        { x:  1.6, z: 6.2, lbl: 'P₄' }
+      ],
+      panoramic: [
+        { x: -1.4, z: 3.4, lbl: 'P₁' },
+        { x: -0.3, z: 5.5, lbl: 'P₂' },
+        { x:  0.8, z: 4.1, lbl: 'P₃' },
+        { x:  1.6, z: 6.2, lbl: 'P₄' }
+      ],
+      planar: [
+        { x: -1.5, z: 4.8, lbl: 'P₁' },
+        { x: -0.5, z: 4.8, lbl: 'P₂' },
+        { x:  0.5, z: 4.8, lbl: 'P₃' },
+        { x:  1.5, z: 4.8, lbl: 'P₄' }
+      ]
+    };
+
+    const meta = {
+      general: {
+        summary: '相机有平移且场景有深度起伏：必须用 E / F（点到线对极约束），可分解出 (R, t) 并三角化出 3D 点。',
+        tag: 'COLMAP: general | t ≠ 0, αm 大'
+      },
+      panoramic: {
+        summary: '原地纯旋转（t = 0）：E = [0]×R = 0 失效！无视差角（α = 0°），只能用 H_rot 点到点映射，不可三角化。',
+        tag: 'COLMAP: panoramic | t = 0, αm ≈ 0°'
+      },
+      planar: {
+        summary: '相机有平移但所有点共面：全部点同时满足 H_plane（NH / NF 很高），且视差角 αm > 0 可区分于纯旋转。',
+        tag: 'COLMAP: planar | t ≠ 0, 共面'
+      }
+    };
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const W = rect.width, H = rect.height;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // Split into Left (top-down geometry, 60%) and Right (model schematic, 40%)
+      const splitX = W * 0.60;
+      ctx.strokeStyle = '#e4e4e7';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 12); ctx.lineTo(splitX, H - 12); ctx.stroke();
+
+      // --- Left Panel: Top-Down Camera & Scene Geometry ---
+      const O1 = mode === 'panoramic' ? { x: 0, z: 0 } : { x: -1.35, z: 0 };
+      const O2 = mode === 'panoramic' ? { x: 0, z: 0 } : { x:  1.35, z: 0 };
+      const th1 = mode === 'panoramic' ? -0.15 : 0.22;
+      const th2 = mode === 'panoramic' ? yawOffset : -0.22 + yawOffset * 0.4;
+
+      const toL = (x, z) => [
+        splitX * 0.5 + (x / 2.7) * (splitX * 0.42),
+        H - 34 - (z / 7.0) * (H - 64)
+      ];
+
+      // Section label
+      ctx.font = '600 12px "Songti SC", "Times New Roman", serif';
+      ctx.fillStyle = '#52525b';
+      ctx.fillText('俯视几何构型（X-Z 平面）', 14, 22);
+
+      // Draw plane line if planar
+      if (mode === 'planar') {
+        const [plA, plY] = toL(-2.2, 4.8);
+        const [plB] = toL(2.2, 4.8);
+        ctx.save();
+        ctx.strokeStyle = '#7c3aed';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(plA, plY); ctx.lineTo(plB, plY); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = 'italic 600 12px "Times New Roman", serif';
+        ctx.fillStyle = '#7c3aed';
+        ctx.fillText('平面 nᵀX₁ + d = 0', plB - 102, plY - 8);
+        ctx.restore();
+      }
+
+      // Draw baseline if t != 0
+      const [o1x, o1y] = toL(O1.x, O1.z);
+      const [o2x, o2y] = toL(O2.x, O2.z);
+      if (mode !== 'panoramic') {
+        ctx.save();
+        ctx.strokeStyle = '#52525b';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(o1x, o1y); ctx.lineTo(o2x, o2y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = 'italic 600 12px "Times New Roman", "Songti SC", serif';
+        ctx.fillStyle = '#52525b';
+        ctx.fillText('基线 t ≠ 0', (o1x + o2x) * 0.5 - 26, o1y + 17);
+        ctx.restore();
+      } else {
+        ctx.font = 'italic 600 12px "Times New Roman", "Songti SC", serif';
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('O₁ = O₂（t = 0，无基线）', o1x - 62, o1y + 20);
+      }
+
+      // Draw image plane segments for Cam 1 & Cam 2
+      function drawCamTop(O, th, color, label, dx) {
+        const fx = Math.sin(th), fz = Math.cos(th);
+        const rx = Math.cos(th), rz = -Math.sin(th);
+        const fLen = 0.85, hw = 0.55;
+        const pL = toL(O.x + fx * fLen - rx * hw, O.z + fz * fLen - rz * hw);
+        const pR = toL(O.x + fx * fLen + rx * hw, O.z + fz * fLen + rz * hw);
+        const pO = toL(O.x, O.z);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pO[0], pO[1]); ctx.lineTo(pL[0], pL[1]);
+        ctx.moveTo(pO[0], pO[1]); ctx.lineTo(pR[0], pR[1]); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(pL[0], pL[1]); ctx.lineTo(pR[0], pR[1]); ctx.stroke();
+        ctx.beginPath(); ctx.arc(pO[0], pO[1], 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+        if (label) {
+          ctx.font = 'italic 700 13px "Times New Roman", serif';
+          ctx.fillStyle = '#18181b';
+          ctx.fillText(label, pO[0] + dx, pO[1] + 5);
+        }
+        ctx.restore();
+      }
+
+      const pts = scenes[mode];
+      // Draw viewing rays to all scene points
+      pts.forEach((pt, idx) => {
+        const [px, py] = toL(pt.x, pt.z);
+        ctx.save();
+        ctx.strokeStyle = '#0284c7';
+        ctx.globalAlpha = idx === 1 ? 0.75 : 0.25;
+        ctx.lineWidth = idx === 1 ? 1.6 : 1.0;
+        ctx.beginPath(); ctx.moveTo(o1x, o1y); ctx.lineTo(px, py); ctx.stroke();
+
+        ctx.strokeStyle = '#d97706';
+        ctx.globalAlpha = idx === 1 ? 0.85 : 0.25;
+        ctx.lineWidth = idx === 1 ? 1.6 : 1.0;
+        ctx.setLineDash(mode === 'panoramic' ? [3, 3] : []);
+        ctx.beginPath(); ctx.moveTo(o2x, o2y); ctx.lineTo(px, py); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+
+        ctx.beginPath(); ctx.arc(px, py, idx === 1 ? 5 : 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = idx === 1 ? '#dc2626' : '#3f3f46';
+        ctx.fill();
+        ctx.font = 'italic 600 12px "Times New Roman", serif';
+        ctx.fillStyle = idx === 1 ? '#dc2626' : '#52525b';
+        ctx.fillText(pt.lbl, px + 6, py - 5);
+        ctx.restore();
+      });
+
+      // Highlight triangulation angle alpha at P2
+      const p2 = pts[1];
+      const [p2x, p2y] = toL(p2.x, p2.z);
+      if (mode !== 'panoramic') {
+        const a1 = Math.atan2(o1y - p2y, o1x - p2x);
+        const a2 = Math.atan2(o2y - p2y, o2x - p2x);
+        ctx.save();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(p2x, p2y, 24, Math.min(a1, a2), Math.max(a1, a2));
+        ctx.stroke();
+        ctx.font = 'italic 700 12px "Times New Roman", serif';
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('α > 0', p2x - 14, p2y + 38);
+        ctx.restore();
+      } else {
+        ctx.font = 'italic 700 12px "Times New Roman", serif';
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('两射线重合 (α = 0°)', p2x - 42, p2y + 22);
+      }
+
+      drawCamTop(O1, th1, '#0284c7', mode === 'panoramic' ? '' : 'O₁', -22);
+      drawCamTop(O2, th2, '#d97706', mode === 'panoramic' ? '' : 'O₂', 10);
+
+      // --- Right Panel: Geometric Constraint Model in Image 2 ---
+      const rx0 = splitX + 20;
+      const rw = W - splitX - 36;
+      ctx.font = '600 12px "Songti SC", "Times New Roman", serif';
+      ctx.fillStyle = '#52525b';
+      ctx.fillText('图 2 中的几何约束类型', rx0, 22);
+
+      const boxX = rx0 + 8;
+      const boxY = 44;
+      const boxW = rw - 16;
+      const boxH = H - 108;
+
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 1.6;
+      ctx.fillStyle = 'rgba(217,119,6,0.04)';
+      ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+      if (mode === 'general') {
+        // Point-to-line epipolar constraint
+        ctx.save();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(boxX + 12, boxY + boxH * 0.68);
+        ctx.lineTo(boxX + boxW - 12, boxY + boxH * 0.28);
+        ctx.stroke();
+
+        const cx = boxX + boxW * 0.56;
+        const cy = boxY + boxH * 0.455;
+        ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        ctx.font = 'italic 700 13px "Times New Roman", serif';
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('p₂', cx + 8, cy - 6);
+        ctx.fillStyle = '#d97706';
+        ctx.fillText('l₂ = F·x₁', boxX + 16, boxY + boxH * 0.84);
+        ctx.restore();
+
+        ctx.font = '600 12px "Songti SC", "Times New Roman", serif';
+        ctx.fillStyle = '#18181b';
+        ctx.fillText('约束：点到线（x̂₂ᵀ E x̂₁ = 0）', rx0 + 8, H - 38);
+        ctx.fillStyle = '#52525b';
+        ctx.font = '12px "Songti SC", "Times New Roman", serif';
+        ctx.fillText('不同深度落在线上不同位置，单应 H 不适用', rx0 + 8, H - 18);
+      } else {
+        // Point-to-point homography mapping
+        const cx = boxX + boxW * (0.5 + yawOffset * 0.55);
+        const cy = boxY + boxH * 0.48;
+
+        ctx.save();
+        // Crosshair showing exact 2D point-to-point target
+        ctx.strokeStyle = '#7c3aed';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(boxX + 12, cy); ctx.lineTo(boxX + boxW - 12, cy);
+        ctx.moveTo(cx, boxY + 12); ctx.lineTo(cx, boxY + boxH - 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(124,58,237,0.14)'; ctx.fill();
+        ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 1.4; ctx.stroke();
+
+        ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#dc2626'; ctx.fill();
+        ctx.font = 'italic 700 13px "Times New Roman", serif';
+        ctx.fillStyle = '#7c3aed';
+        ctx.fillText('p₂ ~ H·x₁', cx - 30, cy - 18);
+        ctx.restore();
+
+        ctx.font = '600 12px "Songti SC", "Times New Roman", serif';
+        ctx.fillStyle = '#18181b';
+        ctx.fillText(
+          mode === 'panoramic' ? '约束：点到点（H_rot = K₂ R K₁⁻¹）' : '约束：点到点（H_plane）',
+          rx0 + 8, H - 38
+        );
+        ctx.fillStyle = '#52525b';
+        ctx.font = '12px "Songti SC", "Times New Roman", serif';
+        ctx.fillText(
+          mode === 'panoramic' ? 'E = 0 完全失效，COLMAP 跳过三角化' : '由平面方程定死深度，H 与 E 同时成立',
+          rx0 + 8, H - 18
+        );
+      }
+
+      ehSummary.textContent = meta[mode].summary;
+      ehTag.textContent = meta[mode].tag;
+    }
+
+    modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        modeBtns.forEach(b => b.classList.toggle('active', b === btn));
+        draw();
+      });
+    });
+
+    sliderRot.addEventListener('input', () => {
+      yawOffset = parseFloat(sliderRot.value);
+      draw();
+    });
+
+    window.addEventListener('resize', draw);
+    draw();
+  </script>
+</body>
+</html>

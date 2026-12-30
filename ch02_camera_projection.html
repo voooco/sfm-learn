@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第 2 章：针孔相机投影模型、内参矩阵与逆向反投影</title>
+
+  <!-- KaTeX for LaTeX mathematical typesetting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    :root {
+      --bg-desk: #f3f3f0;
+      --bg-paper: #ffffff;
+      --ink-main: #18181b;
+      --ink-secondary: #3f3f46;
+      --ink-muted: #63636b;
+      --rule-strong: #18181b;
+      --rule-light: #d4d4d8;
+      --accent: #1e3a5f;
+      --box-bg: #fafaf9;
+      --font-serif: "Crimson Pro", "STIX Two Text", "Times New Roman", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      padding: 36px 20px 64px;
+      background-color: var(--bg-desk);
+      color: var(--ink-main);
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      line-height: 1.85;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* Main Academic Paper Sheet */
+    .paper {
+      max-width: 840px;
+      margin: 0 auto;
+      background: var(--bg-paper);
+      padding: 60px 70px 72px;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06), 0 0 1px rgba(0, 0, 0, 0.12);
+      border-radius: 2px;
+    }
+
+    @media (max-width: 768px) {
+      body { padding: 12px 8px 36px; }
+      .paper { padding: 32px 22px 44px; }
+    }
+
+    /* Paper Title Header */
+    header.paper-header {
+      text-align: center;
+      margin-bottom: 34px;
+      padding-bottom: 20px;
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    header.paper-header h1 {
+      font-size: 1.72rem;
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 0 0 10px 0;
+      color: var(--ink-main);
+      letter-spacing: 0.01em;
+    }
+
+    header.paper-header .paper-subtitle {
+      font-size: 0.98rem;
+      color: var(--ink-secondary);
+      margin: 0 0 6px 0;
+    }
+
+    header.paper-header .paper-meta {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      font-style: italic;
+      margin: 0;
+    }
+
+    /* Headings */
+    h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 36px 0 14px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--rule-light);
+      color: var(--ink-main);
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin: 24px 0 8px 0;
+      color: var(--ink-main);
+    }
+
+    p {
+      margin: 0 0 12px 0;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    ol, ul {
+      margin: 8px 0 16px 0;
+      padding-left: 1.65em;
+    }
+
+    li {
+      margin-bottom: 8px;
+      text-align: justify;
+      text-justify: inter-ideograph;
+    }
+
+    /* Academic Table (Booktabs Style) */
+    table.paper-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 20px;
+      font-size: 0.94rem;
+      line-height: 1.65;
+    }
+
+    table.paper-table thead tr {
+      border-top: 1.5px solid var(--rule-strong);
+      border-bottom: 1px solid var(--rule-strong);
+    }
+
+    table.paper-table tbody {
+      border-bottom: 1.5px solid var(--rule-strong);
+    }
+
+    table.paper-table th,
+    table.paper-table td {
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.paper-table th {
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    /* LaTeX-style Environment Blocks */
+    .env-block {
+      margin: 18px 0;
+      padding: 13px 18px;
+      background: var(--box-bg);
+      border-left: 3px solid var(--accent);
+    }
+
+    .env-block.env-example {
+      border-left-color: #6b7280;
+      background: #fbfbfa;
+    }
+
+    .env-block.env-remark {
+      border-left-color: #9ca3af;
+      background: #fcfcfb;
+      color: var(--ink-secondary);
+    }
+
+    .env-title {
+      font-weight: 700;
+      color: var(--ink-main);
+      margin-right: 6px;
+    }
+
+    .env-block p:last-child { margin-bottom: 0; }
+
+    /* KaTeX Display Equation Polish */
+    .katex-display {
+      margin: 14px 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0;
+    }
+
+    .katex { font-size: 1.03em; }
+
+    #katex-warn {
+      display: none;
+      margin: 0 0 20px 0;
+      padding: 10px 14px;
+      border: 1px solid #d97706;
+      background: #fffbeb;
+      color: #92400e;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+    }
+
+    /* Academic Figure Frame for Interactive Canvas */
+    figure.paper-figure {
+      margin: 22px 0 26px;
+      padding: 0;
+    }
+
+    .fig-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 8px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-bottom: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .fig-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fig-btn {
+      padding: 3px 9px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .fig-btn:hover {
+      border-color: var(--ink-main);
+      background: #f8fafc;
+    }
+    .fig-btn.active {
+      background: var(--ink-main);
+      color: #ffffff;
+      border-color: var(--ink-main);
+    }
+
+    .fig-slider {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .fig-slider input[type="range"] {
+      width: 78px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-main);
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      border: 1px solid var(--rule-light);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+
+    .fig-hint {
+      pointer-events: none;
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.9);
+      padding: 2px 7px;
+      border: 1px solid #e4e4e7;
+    }
+
+    .fig-status {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #fafaf9;
+      border: 1px solid var(--rule-light);
+      border-top: none;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    figcaption {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      text-align: justify;
+    }
+
+    footer.paper-footer {
+      margin-top: 44px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule-light);
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <article class="paper">
+    <header class="paper-header">
+      <h1>第 2 章：针孔相机投影模型、内参矩阵与逆向反投影</h1>
+      <p class="paper-subtitle">Structure-from-Motion 学习笔记 &middot; 从三维世界到二维像素的双向桥梁</p>
+      <p class="paper-meta">Reference: R. Hartley &amp; A. Zisserman, Multiple View Geometry; COLMAP (CVPR 2016, Sec. 2.2 &amp; 4.4)</p>
+    </header>
+
+    <div id="katex-warn">
+      提示：未能从 CDN 加载 KaTeX 公式渲染脚本，当前显示为原始 LaTeX 源码。请确认网络连接正常后刷新页面。
+    </div>
+
+    <!-- Chapter 2 Notation Table -->
+    <section>
+      <h2>0. 本章使用符号说明（沿用第 1 章总表口径）</h2>
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th style="width: 26%;">符号</th>
+            <th style="width: 18%;">维度 / 类型</th>
+            <th style="width: 56%;">本章物理与数学含义</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>$\mathbf{X}_w = (X_w, Y_w, Z_w)^\top$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>空间点在<strong>世界坐标系</strong>下的三维坐标</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{X}_c = (X_c, Y_c, Z_c)^\top$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>空间点在<strong>当前相机坐标系</strong>下的三维坐标（光心 $O_c$，深度 $Z_c > 0$）</td>
+          </tr>
+          <tr>
+            <td>$(x, y)^\top$</td>
+            <td>$\mathbb{R}^2$</td>
+            <td>物理像平面（CMOS 芯片）坐标（单位 $\text{mm}$，焦距 $f$，单像素尺寸 $dx, dy$）</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{x} = (u, v)^\top,\; \tilde{\mathbf{x}} = (u, v, 1)^\top$</td>
+            <td>$\mathbb{R}^2,\; \mathbb{R}^3$</td>
+            <td>二维<strong>像素坐标</strong>与三维<strong>像素齐次坐标</strong>（原点在图像左上角）</td>
+          </tr>
+          <tr>
+            <td>$\bar{\mathbf{x}} = (\bar{x}, \bar{y})^\top$</td>
+            <td>$\mathbb{R}^2$</td>
+            <td>二维<strong>归一化图像坐标</strong>，满足 $\bar{x} = X_c/Z_c,\; \bar{y} = Y_c/Z_c$</td>
+          </tr>
+          <tr>
+            <td>$\hat{\mathbf{x}} = (\bar{x}, \bar{y}, 1)^\top$</td>
+            <td>$\mathbb{R}^3$</td>
+            <td>三维<strong>归一化齐次坐标</strong>（射线方向），满足 $\hat{\mathbf{x}} = \mathbf{K}^{-1}\tilde{\mathbf{x}} = \frac{1}{Z_c}\mathbf{X}_c$</td>
+          </tr>
+          <tr>
+            <td>$\mathbf{K},\; \mathbf{K}^{-1}$</td>
+            <td>$\mathbb{R}^{3\times 3}$</td>
+            <td><strong>相机内参矩阵</strong>及其逆矩阵（含像素焦距 $f_x, f_y$ 与主点 $c_x, c_y$）</td>
+          </tr>
+          <tr>
+            <td>$(\mathbf{R}, \mathbf{t}),\; \mathbf{O}_w$</td>
+            <td>$SO(3),\, \mathbb{R}^3$</td>
+            <td><strong>相机外参</strong>（$\mathbf{X}_c = \mathbf{R}\mathbf{X}_w + \mathbf{t}$）；光心在世界坐标系位置 $\mathbf{O}_w = -\mathbf{R}^\top\mathbf{t}$</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Section 1 -->
+    <section>
+      <h2>1. 相机投影（Camera Projection）主要是干啥的？</h2>
+      <p>
+        一句话概括：<strong>相机投影是连接“三维真实世界”与“二维照片像素”的数学桥梁</strong>，其最标准的数学模型称为<strong>针孔相机透视投影模型（Pinhole Camera Model）</strong>。在 Structure-from-Motion（SfM）流水线中，它在正向与逆向两个方向上贯穿始终：
+      </p>
+      <ul>
+        <li>
+          <strong>正向（3D $\to$ 2D 投影）：</strong>已知三维空间点的坐标、相机位姿（外参）以及镜头传感器参数（内参），预测该点应当落在照片上的哪一个像素 $(u, v)$。核心用途包括计算重投影误差（Bundle Adjustment 联合优化）、验证三维点精度以及 PnP 相机位姿估计。
+        </li>
+        <li>
+          <strong>逆向（2D $\to$ 3D 反投影）：</strong>已知照片上的像素点 $(u, v)$ 与相机内参，反推该像素在三维空间中对应的视线与位置。核心用途包括对极几何中求解本质矩阵 $\mathbf{E}$，以及两视图/多视图三角化（Triangulation）重建三维点云。
+        </li>
+      </ul>
+    </section>
+
+    <!-- Section 2: Three Core Coordinate Systems -->
+    <section>
+      <h2>2. 三个核心坐标系与直观理解</h2>
+      <p>
+        在展开具体投影公式之前，先建立对 SfM 中三个最核心坐标系的直观认识，并看清它们如何一步步串联在一起。
+      </p>
+
+      <h3>2.1 世界坐标系（World Coordinate）—— “房间的统一地图”</h3>
+      <ul>
+        <li><strong>定义与维度：</strong>整个三维场景中绝对固定、全局唯一的参考系（例如以房间某个墙角为原点），为三维向量 $\mathbf{X}_w = (X_w, Y_w, Z_w)^\top$。</li>
+        <li><strong>直观理解：</strong>无论拿着手机绕着物体走多少圈、拍多少张照片，物体在房间里的坐标始终不变，而每张照片拍摄时手机的位置与朝向也都可以标在这张统一地图里。</li>
+        <li><strong>在 SfM 中：</strong>由于无序照片通常没有现成的“房间墙角”，SfM 一般直接将初始化第一张照片的相机位置规定为世界坐标系原点，最终重建出的三维点云与全部相机位姿均定义在该坐标系下。</li>
+      </ul>
+
+      <h3>2.2 相机坐标系（Camera Coordinate）—— “以手机镜头为中心的视角”</h3>
+      <ul>
+        <li><strong>定义与维度：</strong>绑定在当前相机机身上的三维参考系，随相机的移动与旋转而变化，记作 $\mathbf{X}_c = (X_c, Y_c, Z_c)^\top$。</li>
+        <li><strong>常见约定（OpenCV / COLMAP）：</strong>原点位于相机镜头光心；$X_c$ 轴指向镜头右侧，$Y_c$ 轴指向镜头下方，$Z_c$ 轴指向镜头正前方（光轴方向）。</li>
+        <li><strong>直观理解：</strong>$Z_c$ 即物体距离镜头的正前方深度。SfM 三角化中的<strong>正深度约束（Cheirality Constraint）</strong>（COLMAP 论文式 (4) 记深度为 $d > 0$），本质上就是要求 $Z_c > 0$——被拍摄物体必须在镜头前方，而不能位于镜头背后。</li>
+      </ul>
+
+      <h3>2.3 像素坐标系（Pixel Coordinate）—— “拍出来的 2D 照片网格”</h3>
+      <ul>
+        <li><strong>定义与维度：</strong>最终成像在数字照片上的二维平面网格，单位为像素（$\text{px}$），记作 $(u, v)^\top$。</li>
+        <li><strong>常见约定：</strong>原点位于照片左上角第一个像素；$u$ 轴水平向右（列号），$v$ 轴垂直向下（行号）。</li>
+        <li><strong>在 SfM 中：</strong>SIFT / RootSIFT 等局部特征提取算法直接从图像上检测出的关键点位置，就是像素坐标。</li>
+      </ul>
+
+      <h3>2.4 三大坐标系的串联路径（引入归一化坐标 $\bar{\mathbf{x}}$）</h3>
+      <p>
+        一个三维点变成照片上的一个像素，整体沿着如下三步推进：
+      </p>
+      $$\text{世界坐标 }\mathbf{X}_w \;\xrightarrow{\;\text{① 外参 }(\mathbf{R},\,\mathbf{t})\;}\; \text{相机坐标 }\mathbf{X}_c \;\xrightarrow{\;\text{② 除以深度 }Z_c\;}\; \text{归一化坐标 }\bar{\mathbf{x}} \;\xrightarrow{\;\text{③ 内参 }\mathbf{K}\;}\; \text{像素坐标 }(u, v)$$
+      <p>
+        其中，位于相机坐标系与像素坐标系之间的<strong>归一化图像坐标（Normalized Image Coordinates）</strong>定义为把三维点沿视线投影到相机前方 $Z_c = 1$ 虚拟平面上的坐标：
+      </p>
+      $$\bar{\mathbf{x}} = \begin{bmatrix} \bar{x} \\ \bar{y} \end{bmatrix} = \begin{bmatrix} X_c / Z_c \\ Y_c / Z_c \end{bmatrix} \tag{1}$$
+      <p>
+        这正是 COLMAP 论文中反复出现的记号 $\bar{\mathbf{x}}$——它已经剥离了焦距、分辨率等相机硬件差异，只保留纯粹的几何视线方向。
+      </p>
+
+      <div class="env-block">
+        <span class="env-title">一句话总结.</span>
+        <strong>世界坐标</strong>是大家共用的三维绝对位置；<strong>相机坐标</strong>是相对当前镜头的三维位置（$Z_c$ 为深度）；<strong>像素坐标</strong>是拍扁成照片后的二维格子位置。<strong>外参</strong>管“相机在哪、朝哪看”（世界 $\leftrightarrow$ 相机），<strong>内参 $\mathbf{K}$</strong> 管“镜头焦距和画面分辨率”（相机 $\leftrightarrow$ 像素）。
+      </div>
+    </section>
+
+    <!-- Section 3 -->
+    <section>
+      <h2>3. 正向推导：三维世界坐标如何一步步投影成照片像素？</h2>
+      <p>
+        下面将第 2 节的直观路径落实为严格的矩阵与几何推导。
+      </p>
+
+      <h3>3.1 第 1 步：世界坐标系 $\to$ 相机坐标系（刚体变换，靠外参）</h3>
+      <p>
+        世界坐标系到相机坐标系纯粹是切换观察视角，不改变物体的形状与大小，属于三维刚体变换（旋转 + 平移）。在多视图几何文献中常见两种等价写法：
+      </p>
+      $$\mathbf{X}_c = \mathbf{R}\mathbf{X}_w + \mathbf{t} \qquad \text{（标准世界到相机记号）} \tag{2a}$$
+      $$\mathbf{X}_c = \mathbf{R}_{\text{cam}}^\top\left(\mathbf{X}_w - \mathbf{t}_{\text{cam}}\right) \qquad \text{（COLMAP 论文 Sec. 4.3 记号）} \tag{2b}$$
+      <div class="env-block env-remark">
+        <span class="env-title">Remark 2.1（两种外参记号的对照）.</span>
+        式 (2a) 中 $\mathbf{R} \in SO(3),\, \mathbf{t} \in \mathbb{R}^3$ 直接表示“世界 $\to$ 相机”变换；而 COLMAP 论文 Sec. 4.3 采用式 (2b) 记号（投影矩阵写为 $\mathbf{P} = [\mathbf{R}_{\text{cam}}^\top \;\; -\mathbf{R}_{\text{cam}}^\top \mathbf{t}_{\text{cam}}]$），其中 $\mathbf{t}_{\text{cam}}$ 直接就是<strong>相机光心在世界坐标系中的位置</strong>。二者完全等价：$\mathbf{R} = \mathbf{R}_{\text{cam}}^\top$、$\mathbf{t} = -\mathbf{R}_{\text{cam}}^\top \mathbf{t}_{\text{cam}}$。下文为书写紧凑，默认使用式 (2a) 记号。
+      </div>
+
+      <h3>3.2 第 2 步：相机坐标系 $\to$ 物理像平面 / 归一化平面（透视投影，靠相似三角形）</h3>
+      <p>
+        在针孔相机模型中，光心 $O_c$ 到成像平面的垂直距离为镜头物理焦距 $f$（单位：毫米）。由小孔成像的<strong>相似三角形</strong>比例关系，三维点 $(X_c, Y_c, Z_c)$ 投影到物理像平面上的坐标 $(x, y)$ 满足：
+      </p>
+      $$\frac{x}{f} = \frac{X_c}{Z_c}, \qquad \frac{y}{f} = \frac{Y_c}{Z_c} \quad \Longrightarrow \quad x = f\frac{X_c}{Z_c} = f\bar{x}, \qquad y = f\frac{Y_c}{Z_c} = f\bar{y} \tag{3}$$
+      <p>
+        注意式 (3) 中除以了深度 $Z_c$：一方面，它产生了透视成像中“<strong>近大远小</strong>”的视觉效果；另一方面，凡是位于同一条过光心射线上的点都具有相同的比值 $(\bar{x}, \bar{y}) = (X_c/Z_c, Y_c/Z_c)$，它们会投影到像平面的同一个位置——<strong>这一步正是单目成像丢失深度的根源</strong>。
+      </p>
+
+      <!-- Interactive Pinhole Similar-Triangles Figure -->
+      <figure class="paper-figure">
+        <div class="fig-toolbar">
+          <div class="fig-group">
+            <label class="fig-slider">
+              <span>焦距 $f$</span>
+              <input id="sliderF" type="range" min="1.0" max="2.6" step="0.05" value="1.8" />
+              <span id="valF" class="mono" style="min-width: 26px;">1.8</span>
+            </label>
+            <label class="fig-slider">
+              <span>深度 $Z_c$</span>
+              <input id="sliderZ" type="range" min="2.8" max="7.8" step="0.05" value="5.4" />
+              <span id="valZ" class="mono" style="min-width: 26px;">5.4</span>
+            </label>
+            <label class="fig-slider">
+              <span>高度 $Y_c$</span>
+              <input id="sliderY" type="range" min="-2.4" max="2.4" step="0.05" value="1.8" />
+              <span id="valY" class="mono" style="min-width: 30px;">1.8</span>
+            </label>
+          </div>
+          <div class="fig-group" style="gap: 5px;">
+            <button id="btnRayAnim" class="fig-btn">沿射线滑动（看丢深度）</button>
+            <button id="btnMode" class="fig-btn">切到物理倒像</button>
+          </div>
+        </div>
+
+        <div class="canvas-frame">
+          <canvas id="canvasPinhole"></canvas>
+          <div class="fig-hint">可直接拖拽红点 $P(Y_c, Z_c)$</div>
+        </div>
+
+        <div class="fig-status">
+          <span id="formulaReadout" class="mono"></span>
+          <span id="insightNote"></span>
+        </div>
+
+        <figcaption>
+          <strong>Figure 1.</strong> 针孔相机透视投影的侧视剖面（$Y_c$-$Z_c$ 平面）交互示意。蓝色小直角三角形（直角边 $f, y$）与红色大直角三角形（直角边 $Z_c, Y_c$）相似，恒有 $y/f = Y_c/Z_c$。点击“沿射线滑动”可直观观察：当点 $P$ 沿视线移动时比值 $Y_c/Z_c$ 不变，像点 $p(y)$ 保持静止。
+        </figcaption>
+      </figure>
+
+      <h3>3.3 第 3 步：物理像平面 / 归一化坐标 $\to$ 像素坐标系（靠内参 $\mathbf{K}$）</h3>
+      <p>
+        经过第 2 步得到的物理像平面坐标 $(x, y)$ 位于连续的 CMOS 传感器芯片表面，与数字图像矩阵中的像素坐标 $(u, v)$ 存在三方面差异：
+      </p>
+
+      <table class="paper-table">
+        <thead>
+          <tr>
+            <th style="width: 22%;">对比维度</th>
+            <th style="width: 39%;">物理像平面 $(x, y)$</th>
+            <th style="width: 39%;">像素坐标系 $(u, v)$</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>物理意义</strong></td>
+            <td>CMOS 芯片表面的真实空间位置</td>
+            <td>数字图像矩阵中的（列, 行）索引</td>
+          </tr>
+          <tr>
+            <td><strong>度量单位</strong></td>
+            <td>毫米（$\text{mm}$，连续实数）</td>
+            <td>像素（$\text{pixel}$，离散网格）</td>
+          </tr>
+          <tr>
+            <td><strong>原点 $(0, 0)$</strong></td>
+            <td>图像正中心（光轴穿过的主点），坐标有正有负</td>
+            <td>图像左上角，$u$ 向右、$v$ 向下递增，坐标非负</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        设 CMOS 芯片上单个像素格子的物理宽为 $dx$、高为 $dy$（单位：$\text{mm/pixel}$），光轴中心（<strong>主点，Principal Point</strong>）在像素坐标系中的位置为 $(c_x, c_y)$。将毫米坐标除以单个像素物理宽度换算为像素格子数，再加上原点从画面中心挪到左上角的偏移量，可得：
+      </p>
+      $$u = \frac{x}{dx} + c_x, \qquad v = \frac{y}{dy} + c_y \tag{4}$$
+
+      <p>
+        <strong>（a）代入相似三角形结果并合并硬件常数：</strong>将式 (3) 中的 $x = f\dfrac{X_c}{Z_c}$、$y = f\dfrac{Y_c}{Z_c}$ 直接代入式 (4)，把与场景点无关的镜头焦距 $f$ 和像素尺寸 $dx, dy$ 归到一起：
+      </p>
+      $$u = \frac{f \cdot \frac{X_c}{Z_c}}{dx} + c_x = \left(\frac{f}{dx}\right)\frac{X_c}{Z_c} + c_x, \qquad v = \frac{f \cdot \frac{Y_c}{Z_c}}{dy} + c_y = \left(\frac{f}{dy}\right)\frac{Y_c}{Z_c} + c_y$$
+      <p>
+        观察括号里的比值：分子 $f$ 单位为 $\text{mm}$，分母 $dx, dy$ 单位为 $\text{mm/pixel}$，相除后毫米约去，单位恰好是 $\text{pixel}$，且均为相机固有的硬件常数。因此定义<strong>等效像素焦距</strong> $f_x \triangleq f / dx$、$f_y \triangleq f / dy$，并回忆式 (1) 中的归一化坐标 $\bar{x} = X_c / Z_c$、$\bar{y} = Y_c / Z_c$，即得：
+      </p>
+      $$u = f_x \bar{x} + c_x = f_x \frac{X_c}{Z_c} + c_x, \qquad v = f_y \bar{y} + c_y = f_y \frac{Y_c}{Z_c} + c_y \tag{5}$$
+
+      <p>
+        <strong>（b）引入齐次坐标，把“缩放 + 平移”写成 $3 \times 3$ 矩阵乘法：</strong>式 (5) 中带有常数平移项 $+c_x, +c_y$，无法直接写成 $2 \times 2$ 矩阵乘以 $(\bar{x}, \bar{y})^\top$。为此在向量末尾补一维常数 $1$，并补上一条恒等式 $1 = 0\cdot\bar{x} + 0\cdot\bar{y} + 1\cdot 1$，将三个等式按列对齐：
+      </p>
+      $$\begin{cases}
+      u = f_x \cdot \bar{x} + 0 \cdot \bar{y} + c_x \cdot 1 \\
+      v = 0 \cdot \bar{x} + f_y \cdot \bar{y} + c_y \cdot 1 \\
+      1 = 0 \cdot \bar{x} + 0 \cdot \bar{y} + 1 \cdot 1
+      \end{cases}
+      \quad \Longleftrightarrow \quad
+      \begin{bmatrix} u \\ v \\ 1 \end{bmatrix} = \underbrace{\begin{bmatrix} f_x & 0 & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix}}_{\text{内参矩阵 }\mathbf{K}} \begin{bmatrix} \bar{x} \\ \bar{y} \\ 1 \end{bmatrix}$$
+
+      <p>
+        <strong>（c）提出深度公因子 $\dfrac{1}{Z_c}$，串联回相机坐标与世界坐标：</strong>记三维<strong>归一化齐次坐标</strong>为 $\hat{\mathbf{x}} \triangleq (\bar{x}, \bar{y}, 1)^\top$，将其写回相机坐标分量，并把每一项共同的分母 $Z_c$ 提取到向量之外：
+      </p>
+      $$\hat{\mathbf{x}} = \begin{bmatrix} \bar{x} \\ \bar{y} \\ 1 \end{bmatrix} = \begin{bmatrix} X_c / Z_c \\ Y_c / Z_c \\ Z_c / Z_c \end{bmatrix} = \frac{1}{Z_c} \begin{bmatrix} X_c \\ Y_c \\ Z_c \end{bmatrix} = \frac{1}{Z_c}\,\mathbf{X}_c$$
+      <p>
+        将上式代回矩阵方程（标量 $\dfrac{1}{Z_c}$ 可自由提到矩阵 $\mathbf{K}$ 之前），再代入式 (2a) 的刚体变换 $\mathbf{X}_c = \mathbf{R}\mathbf{X}_w + \mathbf{t}$，便得到完整的<strong>针孔相机投影方程</strong>（记 $\tilde{\mathbf{x}} = (u, v, 1)^\top$）：
+      </p>
+      $$\tilde{\mathbf{x}} = \begin{bmatrix} u \\ v \\ 1 \end{bmatrix} = \mathbf{K}\,\hat{\mathbf{x}} = \mathbf{K}\left(\frac{1}{Z_c}\,\mathbf{X}_c\right) = \frac{1}{Z_c}\,\mathbf{K}\mathbf{X}_c = \frac{1}{Z_c}\,\mathbf{K}\left(\mathbf{R}\mathbf{X}_w + \mathbf{t}\right) \tag{6}$$
+      <p>
+        两边同乘深度 $Z_c$，即写成最常见的等价形式 $Z_c\,\tilde{\mathbf{x}} = \mathbf{K}\mathbf{X}_c = \mathbf{K}(\mathbf{R}\mathbf{X}_w + \mathbf{t})$。
+      </p>
+
+      <div class="env-block env-example">
+        <span class="env-title">Example 2.1（全画幅相机数值验算）.</span>
+        设某全画幅相机 CMOS 尺寸为 $36\,\text{mm} \times 24\,\text{mm}$，分辨率为 $3600 \times 2400\,\text{px}$，配 $f = 50\,\text{mm}$ 定焦镜头。则单像素尺寸 $dx = dy = 0.01\,\text{mm/px}$，等效像素焦距 $f_x = f_y = 50 / 0.01 = 5000\,\text{px}$，主点 $(c_x, c_y) = (1800, 1200)\,\text{px}$。若相机前方 $Z_c = 10\,\text{m}$ 处有一点 $(X_c, Y_c, Z_c) = (1, 0.5, 10)\,\text{m}$，代入式 (6) 直接得：
+        $$\begin{bmatrix} 5000 & 0 & 1800 \\ 0 & 5000 & 1200 \\ 0 & 0 & 1 \end{bmatrix}\begin{bmatrix} 1 \\ 0.5 \\ 10 \end{bmatrix} = \begin{bmatrix} 23000 \\ 14500 \\ 10 \end{bmatrix} \xrightarrow{\div Z_c} \begin{bmatrix} 2300 \\ 1450 \\ 1 \end{bmatrix},$$
+        与分步按毫米 $x = 5\,\text{mm}, y = 2.5\,\text{mm}$ 再除以 $0.01\,\text{mm/px}$ 加偏移的结果完全一致。
+      </div>
+
+      <div class="env-block env-remark">
+        <span class="env-title">Remark 2.2（COLMAP 中的内参自标定实践）.</span>
+        在 COLMAP 论文 Sec. 4.4 中，对于未预先标定的互联网照片，Bundle Adjustment 往往将主点 $(c_x, c_y)$ 固定在图像中心 $(W/2, H/2)$，而仅自由优化焦距与径向畸变系数——因为主点的微小偏移与相机平移在投影效果上高度耦合，同时自由估计主点属于病态问题（ill-posed）。
+      </div>
+    </section>
+
+    <!-- Section 4 -->
+    <section>
+      <h2>4. 逆向推导：已知照片像素与内参 $\mathbf{K}$，如何反求真实世界坐标？</h2>
+      <p>
+        下面不直接套用矩阵求逆公式，而是从最基本的移项解方程出发，一步步将正向投影方程 (5)–(6) 倒推回去，看清仅凭一张照片与内参 $\mathbf{K}$ 究竟能恢复出什么信息。
+      </p>
+
+      <h3>4.1 第 1 步：由像素 $(u, v)$ 逐项反解相机坐标 $\mathbf{X}_c$（导出 $\mathbf{K}^{-1}$）</h3>
+      <p>
+        回到正向投影的标量形式（式 (5)）：$u = f_x \dfrac{X_c}{Z_c} + c_x$，$v = f_y \dfrac{Y_c}{Z_c} + c_y$。已知 $(u, v)$ 与内参 $(f_x, f_y, c_x, c_y)$，将正向操作原路撤销：
+      </p>
+      <ol>
+        <li>
+          <strong>撤销原点平移</strong>（将原点从照片左上角移回主点中心）：
+          $$u - c_x = f_x \frac{X_c}{Z_c}, \qquad v - c_y = f_y \frac{Y_c}{Z_c}$$
+        </li>
+        <li>
+          <strong>撤销焦距缩放</strong>（除以像素焦距 $f_x, f_y$，还原出归一化坐标 $\bar{x}, \bar{y}$）：
+          $$\bar{x} = \frac{X_c}{Z_c} = \frac{u - c_x}{f_x}, \qquad \bar{y} = \frac{Y_c}{Z_c} = \frac{v - c_y}{f_y}$$
+        </li>
+        <li>
+          <strong>乘回未知深度 $Z_c$ 并补全恒等式 $Z_c = Z_c \cdot 1$</strong>，按 $(u, v, 1)$ 展开对齐：
+          $$\begin{cases}
+          X_c = Z_c \cdot \left(\dfrac{1}{f_x}\,u + 0\cdot v - \dfrac{c_x}{f_x}\cdot 1\right) \\[10pt]
+          Y_c = Z_c \cdot \left(0\cdot u + \dfrac{1}{f_y}\,v - \dfrac{c_y}{f_y}\cdot 1\right) \\[10pt]
+          Z_c = Z_c \cdot \left(0\cdot u + 0\cdot v + 1\cdot 1\right)
+          \end{cases}$$
+        </li>
+      </ol>
+      <p>
+        把括号内的系数按行抽出写成矩阵乘法，便自然得到内参逆矩阵 $\mathbf{K}^{-1}$ 与相机坐标系下的反投影公式：
+      </p>
+      $$\mathbf{X}_c = \begin{bmatrix} X_c \\ Y_c \\ Z_c \end{bmatrix} = Z_c \underbrace{\begin{bmatrix} \dfrac{1}{f_x} & 0 & -\dfrac{c_x}{f_x} \\[8pt] 0 & \dfrac{1}{f_y} & -\dfrac{c_y}{f_y} \\[6pt] 0 & 0 & 1 \end{bmatrix}}_{\mathbf{K}^{-1}} \begin{bmatrix} u \\ v \\ 1 \end{bmatrix} = Z_c\,\mathbf{K}^{-1}\tilde{\mathbf{x}} = Z_c\,\hat{\mathbf{x}} \tag{7}$$
+      <p>
+        式 (7) 从代数上严格印证了第 1 章与图 1 的几何结论：单张照片只提供了 2 个观测值 $(u, v)$，而三维点有 3 个未知坐标 $(X_c, Y_c, Z_c)$，天生缺少 1 个方程。右边的归一化齐次方向向量 $\hat{\mathbf{x}} = (\bar{x}, \bar{y}, 1)^\top = \mathbf{K}^{-1}\tilde{\mathbf{x}}$ 完全已知，但前面乘着未知的正实数深度 $Z_c > 0$——当 $Z_c$ 取遍 $(0, +\infty)$ 时，式 (7) 扫出的正是<strong>一条从光心出发的三维射线</strong>。
+      </p>
+
+      <h3>4.2 第 2 步：结合外参 $(\mathbf{R}, \mathbf{t})$ 将射线转回世界坐标系 $\mathbf{X}_w$</h3>
+      <p>
+        若进一步已知相机外参 $(\mathbf{R}, \mathbf{t})$，对正向刚体变换 $\mathbf{X}_c = \mathbf{R}\mathbf{X}_w + \mathbf{t}$ 移项得 $\mathbf{R}\mathbf{X}_w = \mathbf{X}_c - \mathbf{t}$。由于旋转矩阵 $\mathbf{R} \in SO(3)$ 是正交矩阵，满足<strong>逆矩阵等于转置矩阵</strong>（$\mathbf{R}^{-1} = \mathbf{R}^\top$，即 $\mathbf{R}^\top\mathbf{R} = \mathbf{I}_3$），两边左乘 $\mathbf{R}^\top$ 并代入式 (7) 得：
+      </p>
+      $$\mathbf{X}_w(Z_c) = \mathbf{R}^\top(\mathbf{X}_c - \mathbf{t}) = \underbrace{-\mathbf{R}^\top\mathbf{t}}_{\text{射线起点（光心 }\mathbf{O}_w\text{）}} + Z_c \underbrace{\left(\mathbf{R}^\top \mathbf{K}^{-1}\tilde{\mathbf{x}}\right)}_{\text{世界坐标系射线方向 }\mathbf{d}_w} \tag{8}$$
+
+      <div class="env-block env-remark">
+        <span class="env-title">Remark 2.3（为何 $-\mathbf{R}^\top\mathbf{t}$ 恰好是相机光心 $\mathbf{O}_w$？）.</span>
+        相机光心在相机坐标系下的坐标就是原点 $\mathbf{X}_c = \mathbf{0}$。将其代入 $\mathbf{0} = \mathbf{R}\mathbf{O}_w + \mathbf{t}$，移项并左乘 $\mathbf{R}^\top$ 即得 $\mathbf{O}_w = -\mathbf{R}^\top\mathbf{t}$。若改用 COLMAP 论文 Sec. 4.3 记号 $\mathbf{X}_c = \mathbf{R}_{\text{cam}}^\top(\mathbf{X}_w - \mathbf{t}_{\text{cam}})$，则反解式 (8) 更直观地写为 $\mathbf{X}_w(Z_c) = \mathbf{t}_{\text{cam}} + Z_c\,\mathbf{R}_{\text{cam}}\mathbf{K}^{-1}\tilde{\mathbf{x}}$，其中 $\mathbf{t}_{\text{cam}}$ 直接就是光心位置。
+      </div>
+
+      <div class="env-block env-example">
+        <span class="env-title">Example 2.2（承接 Example 2.1 的逆向数值验算）.</span>
+        沿用 Example 2.1 的全画幅相机内参（$f_x = f_y = 5000\,\text{px}$，$(c_x, c_y) = (1800, 1200)\,\text{px}$），假设在照片上测得特征点像素 $(u, v) = (2300, 1450)$：
+        <br />
+        ① 减主点偏移：$u - c_x = 500\,\text{px}$，$v - c_y = 250\,\text{px}$；
+        ② 除以焦距：$\bar{x} = 500 / 5000 = 0.1$，$\bar{y} = 250 / 5000 = 0.05$；
+        ③ 代入式 (7) 得相机坐标系射线 $\mathbf{X}_c(Z_c) = Z_c\,(0.1,\, 0.05,\, 1)^\top$。
+        若深度传感器给出 $Z_c = 10\,\text{m}$，立刻还原出 $\mathbf{X}_c = (1,\, 0.5,\, 10)^\top\,\text{m}$；若无深度信息，则 $Z_c = 2\,\text{m}$ 处的 $(0.2, 0.1, 2)^\top$ 与 $Z_c = 50\,\text{m}$ 处的 $(5, 2.5, 50)^\top$ 均投影到同一像素，单目无法区分。
+      </div>
+
+      <div class="env-block">
+        <span class="env-title">如何补齐最后 1 个未知数 $Z_c$？</span>
+        要从式 (8) 的射线上唯一钉死三维世界坐标 $\mathbf{X}_w$，必须引入额外约束以确定深度 $Z_c$，工程中主要有三种途径：(1) 借助深度传感器（RGB-D / LiDAR）直接测得 $Z_c$；(2) 引入先验几何平面（例如假设目标位于地面 $Z_w = 0$）；(3) <strong>SfM 的核心方案——多视图三角化（Triangulation）</strong>，即利用另一视角反投影出的第二条射线与当前射线在三维空间求交，从而同时确定深度与真实三维点坐标。
+      </div>
+    </section>
+
+    <footer class="paper-footer">
+      SfM Study Notes &middot; Chapter 2: Pinhole Camera Projection, Intrinsic Matrix &amp; Back-Projection
+    </footer>
+  </article>
+
+  <script>
+    // Reliable KaTeX auto-render initialization
+    function initMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '\\[', right: '\\]', display: true }
+          ],
+          throwOnError: false,
+          strict: 'ignore'
+        });
+      } else {
+        const warn = document.getElementById('katex-warn');
+        if (warn) warn.style.display = 'block';
+      }
+    }
+    document.addEventListener('DOMContentLoaded', initMath);
+    window.addEventListener('load', function () {
+      if (typeof renderMathInElement === 'function' && !document.querySelector('.katex')) {
+        initMath();
+      }
+    });
+
+    // Interactive Pinhole Similar-Triangles Diagram
+    const canvas = document.getElementById('canvasPinhole');
+    const ctx = canvas.getContext('2d');
+    const sliderF = document.getElementById('sliderF');
+    const sliderZ = document.getElementById('sliderZ');
+    const sliderY = document.getElementById('sliderY');
+    const valF = document.getElementById('valF');
+    const valZ = document.getElementById('valZ');
+    const valY = document.getElementById('valY');
+    const btnRayAnim = document.getElementById('btnRayAnim');
+    const btnMode = document.getElementById('btnMode');
+    const formulaReadout = document.getElementById('formulaReadout');
+    const insightNote = document.getElementById('insightNote');
+
+    let f = 1.8;
+    let Zc = 5.4;
+    let Yc = 1.8;
+    let realPinhole = false;
+    let rayAnimating = false;
+    let raySlope = Yc / Zc;
+    let animDir = 1;
+    let lastTime = performance.now();
+
+    const C = {
+      bg: '#ffffff',
+      fg: '#18181b',
+      muted: '#52525b',
+      axis: '#71717a',
+      triBigFill: 'rgba(220,38,38,0.08)',
+      triBigStroke: '#dc2626',
+      triSmallFill: 'rgba(2,132,199,0.14)',
+      triSmallStroke: '#0284c7',
+      plane: '#d97706',
+      ray: '#334155',
+      grid: 'rgba(24,24,27,0.05)'
+    };
+
+    function getTransform(W, H) {
+      const zMin = realPinhole ? -3.1 : -1.0;
+      const zMax = 8.4;
+      const scaleX = (W - 60) / (zMax - zMin);
+      const scaleY = (H - 56) / 5.4;
+      const scale = Math.min(scaleX, scaleY);
+      const originX = 36 - zMin * scale;
+      const originY = H * 0.52;
+      return {
+        toPx: (z, y) => [originX + z * scale, originY - y * scale],
+        fromPx: (px, py) => [(px - originX) / scale, (originY - py) / scale]
+      };
+    }
+
+    function drawArrow(x1, y1, x2, y2, color, width = 1.3) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 7 * Math.cos(ang - 0.35), y2 - 7 * Math.sin(ang - 0.35));
+      ctx.lineTo(x2 - 7 * Math.cos(ang + 0.35), y2 - 7 * Math.sin(ang + 0.35));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRightAngle(px, py, dirX, dirY, size, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(px + dirX * size, py);
+      ctx.lineTo(px + dirX * size, py + dirY * size);
+      ctx.lineTo(px, py + dirY * size);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBraceLabel(x1, x2, y, label, color, below = true) {
+      const dir = below ? 1 : -1;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x1, y + dir * 6);
+      ctx.lineTo(x2, y + dir * 6);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+      ctx.font = 'italic 600 13px "Times New Roman", "Songti SC", serif';
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.fillText(label, (x1 + x2) * 0.5, y + dir * 18);
+      ctx.restore();
+    }
+
+    function draw() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const W = rect.width, H = rect.height;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const T = getTransform(W, H);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      for (let z = -3; z <= 8; z++) {
+        const [gx] = T.toPx(z, 0);
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let y = -2; y <= 2; y++) {
+        const [, gy] = T.toPx(0, y);
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      const [ox, oy] = T.toPx(0, 0);
+      const yImg = (realPinhole ? -f : f) * (Yc / Zc);
+      const zImg = realPinhole ? -f : f;
+
+      const [px, py] = T.toPx(Zc, Yc);
+      const [pzX, pzY] = T.toPx(Zc, 0);
+      const [ix, iy] = T.toPx(zImg, yImg);
+      const [izX, izY] = T.toPx(zImg, 0);
+
+      // Big triangle
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(pzX, pzY); ctx.lineTo(px, py); ctx.closePath();
+      ctx.fillStyle = C.triBigFill; ctx.fill();
+      ctx.restore();
+
+      // Small triangle
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(izX, izY); ctx.lineTo(ix, iy); ctx.closePath();
+      ctx.fillStyle = C.triSmallFill; ctx.fill();
+      ctx.restore();
+
+      // Axes
+      const [zStartX] = T.toPx(realPinhole ? -2.9 : -0.6, 0);
+      const [zEndX] = T.toPx(8.2, 0);
+      drawArrow(zStartX, oy, zEndX, oy, C.axis, 1.3);
+      drawArrow(ox, oy + 86, ox, oy - 102, C.axis, 1.3);
+
+      ctx.font = 'italic 600 13px "Times New Roman", "Songti SC", serif';
+      ctx.fillStyle = C.axis;
+      ctx.fillText('Zc (光轴)', zEndX - 56, oy + 16);
+      ctx.fillText('Yc', ox - 20, oy - 92);
+
+      // Image plane
+      const [, ipTop] = T.toPx(zImg, 2.3);
+      const [, ipBot] = T.toPx(zImg, -2.3);
+      ctx.save();
+      ctx.strokeStyle = C.plane;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath(); ctx.moveTo(izX, ipTop); ctx.lineTo(izX, ipBot); ctx.stroke();
+      ctx.font = '600 12px "Songti SC", "Times New Roman", serif';
+      ctx.fillStyle = C.plane;
+      ctx.textAlign = 'center';
+      ctx.fillText(realPinhole ? '物理像平面 (z = -f)' : '虚拟像平面 (z = +f)', izX, ipTop - 8);
+      ctx.restore();
+
+      // Vertical legs
+      ctx.save();
+      ctx.strokeStyle = C.triBigStroke; ctx.lineWidth = 2.1;
+      ctx.beginPath(); ctx.moveTo(pzX, pzY); ctx.lineTo(px, py); ctx.stroke();
+      ctx.strokeStyle = C.triSmallStroke; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(izX, izY); ctx.lineTo(ix, iy); ctx.stroke();
+      ctx.restore();
+
+      // Right angle marks
+      if (Math.abs(Yc) > 0.15) {
+        drawRightAngle(pzX, pzY, -1, Yc > 0 ? -1 : 1, 9, C.triBigStroke);
+        drawRightAngle(izX, izY, realPinhole ? 1 : -1, yImg > 0 ? -1 : 1, 7, C.triSmallStroke);
+      }
+
+      // Projection ray
+      ctx.save();
+      ctx.strokeStyle = C.ray; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      const [farX, farY] = T.toPx(8.2, (Yc / Zc) * 8.2);
+      if (realPinhole) { ctx.moveTo(ix, iy); ctx.lineTo(farX, farY); }
+      else { ctx.moveTo(ox, oy); ctx.lineTo(farX, farY); }
+      ctx.stroke();
+      ctx.restore();
+
+      // Ghost point along ray during animation
+      if (rayAnimating) {
+        const zGhost = Zc > 5.0 ? 3.5 : 7.0;
+        const [gx, gy] = T.toPx(zGhost, (Yc / Zc) * zGhost);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(gx, gy, 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = C.muted; ctx.fill();
+        ctx.font = 'italic 600 12.5px "Times New Roman", serif';
+        ctx.fillStyle = C.muted;
+        ctx.fillText("P'", gx + 6, gy - 6);
+        ctx.restore();
+      }
+
+      // Braces
+      const braceY1 = oy + (Yc >= 0 ? 12 : -12);
+      const braceY2 = oy + (Yc >= 0 ? 38 : -38);
+      drawBraceLabel(ox, izX, braceY1, 'f', C.triSmallStroke, Yc >= 0);
+      drawBraceLabel(ox, pzX, braceY2, 'Zc', C.triBigStroke, Yc >= 0);
+
+      // Leg labels
+      ctx.save();
+      ctx.font = 'italic 700 13px "Times New Roman", serif';
+      ctx.fillStyle = C.triBigStroke;
+      ctx.fillText('Yc', pzX + 7, (pzY + py) * 0.5 + 4);
+      ctx.fillStyle = C.triSmallStroke;
+      ctx.fillText(realPinhole ? '-y' : 'y', izX + (realPinhole ? -20 : 6), (izY + iy) * 0.5 + 4);
+      ctx.restore();
+
+      // Optical center
+      ctx.save();
+      ctx.beginPath(); ctx.arc(ox, oy, 4.8, 0, Math.PI * 2);
+      ctx.fillStyle = C.fg; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'italic 700 13px "Times New Roman", "Songti SC", serif';
+      ctx.fillStyle = C.fg;
+      ctx.fillText('Oc (光心)', ox - 28, oy + (Yc >= 0 ? -12 : 22));
+      ctx.restore();
+
+      // Projected point p
+      ctx.save();
+      ctx.beginPath(); ctx.arc(ix, iy, 5.0, 0, Math.PI * 2);
+      ctx.fillStyle = C.triSmallStroke; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.font = 'italic 700 13px "Times New Roman", serif';
+      ctx.fillStyle = C.triSmallStroke;
+      ctx.fillText('p(y)', ix + (realPinhole ? -30 : 7), iy - 7);
+      ctx.restore();
+
+      // 3D Point P
+      ctx.save();
+      ctx.beginPath(); ctx.arc(px, py, 6.2, 0, Math.PI * 2);
+      ctx.fillStyle = C.triBigStroke; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.font = 'italic 700 13px "Times New Roman", serif';
+      ctx.fillStyle = C.triBigStroke;
+      ctx.fillText('P(Yc, Zc)', px + 9, py - 7);
+      ctx.restore();
+
+      // Live readout
+      const yAbs = f * (Yc / Zc);
+      const ratio = (Yc / Zc).toFixed(3);
+      if (realPinhole) {
+        formulaReadout.textContent = `物理倒像：y / (-f) = Yc / Zc = ${ratio}  ⇒  y = ${(-yAbs).toFixed(2)}`;
+        insightNote.textContent = '物理小孔成倒像，数学上常折到前方 z = +f 以消去负号';
+      } else {
+        formulaReadout.textContent = `相似三角形：y / f = Yc / Zc = ${ratio}  ⇒  y = f·(Yc / Zc) = ${yAbs.toFixed(2)}`;
+        insightNote.textContent = rayAnimating
+          ? '沿射线滑动时 Yc / Zc 恒定，像点 y 纹丝不动（深度丢失）'
+          : '拖远 Zc 可观察 y 变小（近大远小）';
+      }
+    }
+
+    let dragging = false;
+    function updateFromPointer(e) {
+      const rect = canvas.getBoundingClientRect();
+      const T = getTransform(rect.width, rect.height);
+      const [z, y] = T.fromPx(e.clientX - rect.left, e.clientY - rect.top);
+      Zc = Math.max(2.8, Math.min(7.8, z));
+      Yc = Math.max(-2.4, Math.min(2.4, y));
+      sliderZ.value = Zc.toFixed(2); valZ.textContent = Zc.toFixed(1);
+      sliderY.value = Yc.toFixed(2); valY.textContent = Yc.toFixed(1);
+      draw();
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      rayAnimating = false;
+      btnRayAnim.textContent = '沿射线滑动（看丢深度）';
+      btnRayAnim.classList.remove('active');
+      dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+      updateFromPointer(e);
+    });
+    canvas.addEventListener('pointermove', e => { if (dragging) updateFromPointer(e); });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+
+    sliderF.addEventListener('input', () => { f = parseFloat(sliderF.value); valF.textContent = f.toFixed(1); draw(); });
+    sliderZ.addEventListener('input', () => {
+      rayAnimating = false; btnRayAnim.textContent = '沿射线滑动（看丢深度）'; btnRayAnim.classList.remove('active');
+      Zc = parseFloat(sliderZ.value); valZ.textContent = Zc.toFixed(1); draw();
+    });
+    sliderY.addEventListener('input', () => {
+      rayAnimating = false; btnRayAnim.textContent = '沿射线滑动（看丢深度）'; btnRayAnim.classList.remove('active');
+      Yc = parseFloat(sliderY.value); valY.textContent = Yc.toFixed(1); draw();
+    });
+
+    btnRayAnim.addEventListener('click', () => {
+      rayAnimating = !rayAnimating;
+      btnRayAnim.classList.toggle('active', rayAnimating);
+      if (rayAnimating) {
+        raySlope = Yc / Zc;
+        if (Math.abs(raySlope) < 0.08) raySlope = 0.32;
+        btnRayAnim.textContent = '停止滑动';
+      } else {
+        btnRayAnim.textContent = '沿射线滑动（看丢深度）';
+      }
+      draw();
+    });
+
+    btnMode.addEventListener('click', () => {
+      realPinhole = !realPinhole;
+      btnMode.classList.toggle('active', realPinhole);
+      btnMode.textContent = realPinhole ? '切回虚拟正像' : '切到物理倒像';
+      draw();
+    });
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      if (rayAnimating) {
+        Zc += animDir * dt * 1.8;
+        if (Zc >= 7.6) { Zc = 7.6; animDir = -1; }
+        if (Zc <= 3.0) { Zc = 3.0; animDir = 1; }
+        Yc = Math.max(-2.35, Math.min(2.35, raySlope * Zc));
+        sliderZ.value = Zc.toFixed(2); valZ.textContent = Zc.toFixed(1);
+        sliderY.value = Yc.toFixed(2); valY.textContent = Yc.toFixed(1);
+        draw();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener('resize', draw);
+    draw();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
