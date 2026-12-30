@@ -553,6 +553,53 @@
         </li>
       </ol>
 
+      <h3>3.3 已知 $(\mathbf{R}^*, \mathbf{t}^*)$ 后，如何严格求出初始两台相机的世界位置与朝向？</h3>
+      <p>
+        这里最容易混淆的一点，在于区分两个<strong>方向相反</strong>的刚体变换：
+      </p>
+      <ul>
+        <li><strong>投影外参 $(\mathbf{R}_k, \mathbf{t}_k)$：</strong>表示<strong>世界 $\to$ 相机</strong>（把世界里的三维点转到相机 $k$ 眼前）；</li>
+        <li><strong>相机的世界位姿（光心位置 + 朝向矩阵）：</strong>表示<strong>相机 $\to$ 世界</strong>（描述相机 $k$ 自己在世界地图里站在哪、朝哪看）。</li>
+      </ul>
+
+      <p>
+        <strong>前置：任意相机 $k$ 的“世界 $\leftrightarrow$ 相机”双向公式。</strong>按总表约定，投影外参 $(\mathbf{R}_k, \mathbf{t}_k)$ 满足 $\mathbf{X}_k = \mathbf{R}_k\mathbf{X}_w + \mathbf{t}_k$，移项并利用正交性 $\mathbf{R}_k^{-1} = \mathbf{R}_k^\top$ 反解出<strong>相机 $k \to$ 世界</strong>的逆变换：
+      </p>
+      $$\mathbf{X}_w = \mathbf{R}_k^\top\left(\mathbf{X}_k - \mathbf{t}_k\right) = \mathbf{R}_k^\top\mathbf{X}_k - \mathbf{R}_k^\top\mathbf{t}_k \tag{13}$$
+      <p>
+        由式 (13) 可直接导出任意相机 $k$ 在世界坐标系中的两个物理量：
+      </p>
+      <ol>
+        <li>
+          <strong>光心在世界坐标系中的位置 $\mathbf{O}_{wk}$：</strong>相机 $k$ 的光心在自身坐标系下为原点 $\mathbf{X}_k = \mathbf{0}$，代入式 (13) 得
+          $$\mathbf{O}_{wk} = \mathbf{R}_k^\top\mathbf{0} - \mathbf{R}_k^\top\mathbf{t}_k = -\mathbf{R}_k^\top\mathbf{t}_k \tag{14}$$
+        </li>
+        <li>
+          <strong>相机 $k$ 在世界坐标系中的朝向矩阵：</strong>相机 $k$ 的三根单位坐标轴（右、下、前光轴）在自身坐标系下为 $\mathbf{e}_x = (1,0,0)^\top$、$\mathbf{e}_y = (0,1,0)^\top$、$\mathbf{e}_z = (0,0,1)^\top$（合为单位阵 $\mathbf{I}_3$）。将各轴端点代入式 (13) 并减去光心 $\mathbf{O}_{wk}$，得三根轴在世界坐标系下的方向向量 $\mathbf{d}_{wj} = (\mathbf{R}_k^\top\mathbf{e}_j - \mathbf{R}_k^\top\mathbf{t}_k) - (-\mathbf{R}_k^\top\mathbf{t}_k) = \mathbf{R}_k^\top\mathbf{e}_j$。拼成矩阵即得：
+          $$\left[\,\mathbf{d}_{wx},\; \mathbf{d}_{wy},\; \mathbf{d}_{wz}\,\right] = \mathbf{R}_k^\top\mathbf{I}_3 = \mathbf{R}_k^\top \tag{15}$$
+          即 <strong>$\mathbf{R}_k^\top$ 的三列恰好分别是相机 $k$ 的右轴、下轴、光轴在世界坐标系中的方向</strong>。
+        </li>
+      </ol>
+
+      <p>
+        <strong>代入相机 1 与相机 2，直接写出初始两台相机的世界位姿：</strong>
+      </p>
+      <ul>
+        <li>
+          <strong>相机 1（规定与世界坐标系重合）：</strong>$\mathbf{X}_1 \equiv \mathbf{X}_w = \mathbf{I}_3\mathbf{X}_w + \mathbf{0}$，故投影外参 $(\mathbf{R}_1, \mathbf{t}_1) = (\mathbf{I}_3, \mathbf{0})$。代入式 (14)、(15) 得：
+          $$\mathbf{O}_{w1} = (0, 0, 0)^\top, \qquad \text{相机 1 世界朝向矩阵} = \mathbf{R}_1^\top = \mathbf{I}_3$$
+        </li>
+        <li>
+          <strong>相机 2（接入 SVD 唯一真解 $(\mathbf{R}^*, \mathbf{t}^*)$）：</strong>将 $\mathbf{X}_1 \equiv \mathbf{X}_w$ 代入 $\mathbf{X}_2 = \mathbf{R}^*\mathbf{X}_1 + \mathbf{t}^*$，得相机 2 的投影外参 $(\mathbf{R}_2, \mathbf{t}_2) = (\mathbf{R}^*, \mathbf{t}^*)$。代入式 (14)、(15) 得：
+          $$\mathbf{O}_{w2} = -\mathbf{R}_2^\top\mathbf{t}_2 = -(\mathbf{R}^*)^\top\mathbf{t}^*, \qquad \text{相机 2 世界朝向矩阵} = \mathbf{R}_2^\top = (\mathbf{R}^*)^\top \tag{16}$$
+        </li>
+      </ul>
+
+      <div class="env-block env-remark">
+        <span class="env-title">防踩坑提醒（$\mathbf{t}^*$ 不是相机 2 的世界位置！）.</span>
+        把世界原点 $\mathbf{X}_w = \mathbf{0}$（即相机 1 光心）代入 $\mathbf{X}_2 = \mathbf{R}^*\mathbf{X}_w + \mathbf{t}^*$ 可知，<strong>$\mathbf{t}^*$ 是相机 1 光心在相机 2 坐标系中的坐标</strong>；只有做完逆变换得到的 <strong>$\mathbf{O}_{w2} = -(\mathbf{R}^*)^\top\mathbf{t}^*$</strong>，才是相机 2 光心在世界坐标系中的真实位置。
+      </div>
+
       <div class="env-block">
         <span class="env-title">Remark 4.1（承上启下）.</span>
         至此，我们打通了从“二维像素匹配 $\to$ 基础矩阵 $\mathbf{F}$ 与本质矩阵 $\mathbf{E}$ $\to$ SVD 分解得 $(\mathbf{R}, \mathbf{t})$ $\to$ 建立统一世界坐标系”的完整几何主线。下一阶段将深入工程核心：在带像素噪声的实际场景下，如何用 <strong>DLT 与递归 RANSAC 三角化</strong>精确求交得到 $\mathbf{X}_w$，以及如何用 <strong>PnP 与 Bundle Adjustment（BA）</strong>将成千上万张照片稳定地拼入同一世界坐标系。
